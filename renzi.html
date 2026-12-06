@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="app-version" content="9" />
+<meta name="app-version" content="10" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -15,7 +15,7 @@
    都用 cache:"no-store" 抓一次伺服器上的最新版 HTML 來比版號；
    伺服器版號比較新，就帶著 ?_v=新版號 重新載入（網址不同，快取用不上），
    手機就不會再停在舊的快取版。抓不到或比不出來就安靜跳過，不打擾練習。 */
-window.APP_VERSION = 9;
+window.APP_VERSION = 10;
 (function(){
   var lastCheck = 0;
   function currentBust(){
@@ -141,11 +141,13 @@ window.APP_VERSION = 9;
   .zy-s.light::before{content:"˙";position:absolute;top:-.78em;left:50%;transform:translateX(-50%);font-size:.9em;font-weight:700;}
   .word-line{margin-top:10px;font-size:46px;font-weight:900;letter-spacing:.06em;line-height:1.25;}
   .word-line .hl{color:var(--accent);}
-  /* word with per-char zhuyin under each char */
-  .word-units{display:flex;justify-content:center;flex-wrap:wrap;row-gap:2px;}
-  .wu{display:inline-flex;flex-direction:column;align-items:center;margin:0 .1em;}
+  /* word with per-char zhuyin at the right side of each char — same vertical
+     textbook layout as the big char card, scaled down to the word size */
+  .word-units{display:flex;justify-content:center;flex-wrap:wrap;align-items:flex-start;row-gap:6px;}
+  .wu{display:inline-flex;flex-direction:row;align-items:flex-start;margin:0 .08em;}
   .wu .wc{line-height:1.25;}
-  .wu .wz{font-size:.4em;font-weight:700;color:var(--ink2);line-height:1.35;min-height:1.35em;letter-spacing:.03em;}
+  .zy.mini{padding-top:.14em;min-width:0;margin-left:.05em;}
+  .zy.mini .zy-s{font-size:.34em;line-height:1.3;height:1.3em;}
   .word-hint{font-size:17px;color:var(--ink2);margin-top:2px;}
   .praise{display:none;margin:14px auto 0;max-width:420px;background:var(--warm-soft);color:var(--ink);
     border-radius:14px;padding:12px 14px;font-size:21px;font-weight:800;}
@@ -391,7 +393,7 @@ window.APP_VERSION = 9;
         <button class="icon-btn" id="btn-goto-settings">設定</button>
       </div>
     </div>
-    <div class="version-line"><span class="version-pill">第 <span class="app-ver">9</span> 版</span></div>
+    <div class="version-line"><span class="version-pill">第 <span class="app-ver">10</span> 版</span></div>
 
     <div class="hs-banner" id="hs-banner">
       <b>想把練習放上主畫面？</b>
@@ -486,7 +488,7 @@ window.APP_VERSION = 9;
     </div>
     <div class="set-card">
       <h2>版本</h2>
-      <p>現在是第 <span class="app-ver">9</span> 版。有新版的時候，從主畫面打開會自動更新到最新版，不會停在舊的。</p>
+      <p>現在是第 <span class="app-ver">10</span> 版。有新版的時候，從主畫面打開會自動更新到最新版，不會停在舊的。</p>
       <button class="btn small ghost" id="btn-check-update" style="width:100%;">檢查有沒有新版</button>
     </div>
     <div class="set-card">
@@ -538,11 +540,6 @@ function charZyInWord(word, c){
   if(f && f[c]) return f[c];
   if(BY[c]) return BY[c].zy;
   return WORD_ZY_EXTRA[c] || "";
-}
-/* 注音橫排在字下面時，輕聲符號要放在前面（˙ㄉㄜ），其餘聲調照舊放後面 */
-function zyFlat(zy){
-  if(zy && zy.charAt(zy.length-1) === "˙") return "˙" + zy.slice(0,-1);
-  return zy;
 }
 var TOTAL = ITEMS.length;
 var NEXT_DAYS = {0:2, 1:4, 2:7, 3:14}; /* pass at stage s -> due in N days; pass at stage 4 -> mastered */
@@ -680,12 +677,12 @@ function detectVoice(ms, cb){
 /* ================= zhuyin rendering (textbook style) =================
    Vertical column; tone mark at upper-right of the LAST symbol;
    light-tone dot above the FIRST symbol. */
-function zyHTML(zy){
+function zyHTML(zy, extraCls){
   var tone = "";
   var last = zy.charAt(zy.length-1);
   if("ˊˇˋ˙".indexOf(last) >= 0){ tone = last; zy = zy.slice(0,-1); }
   var syms = zy.split("");
-  var html = '<span class="zy" aria-label="注音">';
+  var html = '<span class="zy'+(extraCls ? " "+extraCls : "")+'" aria-label="注音">';
   syms.forEach(function(s, i){
     var cls = "zy-s", extra = "";
     if(tone && tone !== "˙" && i === syms.length-1){ cls += " tone"; extra = ' data-t="'+tone+'"'; }
@@ -699,17 +696,19 @@ function wordHTML(item){
   if(idx < 0) return w;
   return w.slice(0,idx) + '<span class="hl">' + item.ch + "</span>" + w.slice(idx+1);
 }
-/* the word as per-char units, each char with its zhuyin under it;
+/* the word as per-char units: each char with its zhuyin in a vertical column
+   at the char's right side — exactly the big char card's layout, scaled down.
    blank=true hides the target char (and its zhuyin) for pick-mode review */
 function wordUnitsHTML(item, blank, style){
   var w = item.word, hlDone = false;
   var units = w.split("").map(function(c){
     if(blank && c === item.ch){
-      return '<span class="wu"><span class="wc">□</span><span class="wz"></span></span>';
+      return '<span class="wu"><span class="wc">□</span></span>';
     }
     var cls = "wc";
     if(!hlDone && c === item.ch){ cls += " hl"; hlDone = true; }
-    return '<span class="wu"><span class="'+cls+'">'+c+'</span><span class="wz">'+zyFlat(charZyInWord(w, c))+"</span></span>";
+    var z = charZyInWord(w, c);
+    return '<span class="wu"><span class="'+cls+'">'+c+'</span>'+(z ? zyHTML(z, "mini") : "")+"</span>";
   }).join("");
   return '<div class="word-line word-units"'+(style ? ' style="'+style+'"' : "")+">"+units+"</div>";
 }
