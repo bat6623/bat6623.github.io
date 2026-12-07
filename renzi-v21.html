@@ -1,0 +1,1806 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="app-version" content="21" />
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+<meta http-equiv="Pragma" content="no-cache" />
+<meta http-equiv="Expires" content="0" />
+<script>
+/* ===== 版號與強制更新 =====
+   版號只有一個來源：window.APP_VERSION（發新版時，把它和上方 meta 的
+   app-version 一起 +1）。每次打開這一頁、或從主畫面回到這一頁時，
+   都用 cache:"no-store" 抓一次伺服器上的最新版 HTML 來比版號；
+   伺服器版號比較新，就帶著 ?_v=新版號 重新載入（網址不同，快取用不上），
+   手機就不會再停在舊的快取版。抓不到或比不出來就安靜跳過，不打擾練習。 */
+window.APP_VERSION = 21;
+(function(){
+  var lastCheck = 0;
+  function currentBust(){
+    try{
+      var m = /[?&]_v=(\d+)/.exec(window.location.search || "");
+      return m ? parseInt(m[1], 10) : 0;
+    }catch(e){ return 0; }
+  }
+  function check(manual, done){
+    var now = Date.now();
+    if(!manual && now - lastCheck < 15000){ if(done) done("skip"); return; }
+    lastCheck = now;
+    if(!window.fetch){ if(done) done("error"); return; }
+    try{
+      fetch(window.location.pathname, { cache:"no-store", headers:{ "Cache-Control":"no-cache" } })
+      .then(function(r){ return r.ok ? r.text() : null; })
+      .then(function(txt){
+        if(!txt){ if(done) done("error"); return; }
+        var m = /name="app-version" content="(\d+)"/.exec(txt);
+        if(!m){ if(done) done("error"); return; }
+        var remote = parseInt(m[1], 10);
+        if(remote > window.APP_VERSION && currentBust() < remote){
+          var q = window.location.search || "";
+          if(/[?&]_v=\d+/.test(q)) q = q.replace(/_v=\d+/, "_v=" + remote);
+          else q = q + (q ? "&" : "?") + "_v=" + remote;
+          window.location.replace(window.location.pathname + q + (window.location.hash || ""));
+          return; /* 正在強制更新，不回報結果 */
+        }
+        if(done) done("current");
+      })
+      .catch(function(){ if(done) done("error"); });
+    }catch(e){ if(done) done("error"); }
+  }
+  window.checkForUpdate = check;
+  check(false);
+  /* 從主畫面圖示回來時，頁面常是從記憶體直接還原、不會重新載入，
+     這兩個時機也要再比一次版號。 */
+  window.addEventListener("pageshow", function(e){ if(e.persisted) check(false); });
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) check(false); });
+})();
+</script>
+<meta name="theme-color" content="#e8f6ff" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#14213b" media="(prefers-color-scheme: dark)" />
+<!-- Home-screen icon must stay a plain browser shortcut: do NOT declare web-app
+     capability or a standalone manifest here. Standalone web-app launches run in an
+     isolated context without the browser's access state for the public link, so the
+     Muse gateway bounces them to the sign-in page. As a normal shortcut the icon
+     opens this public page in Safari/Chrome, straight into practice, no sign-in. -->
+<meta name="apple-mobile-web-app-title" content="認詞練習" />
+<link rel="apple-touch-icon" href="data:image/png;base64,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" />
+<link rel="icon" type="image/png" sizes="192x192" href="data:image/png;base64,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" />
+<title>每天認詞練習</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#f7f8f5; --surface:#ffffff; --surface2:#eef3ec; --ink:#22302a; --ink2:#5c6d64;
+    --line:#dde5dc; --accent:#1f9d74; --accent-ink:#ffffff; --accent-soft:#dff2e8;
+    --warm:#f5a623; --warm-soft:#fdf0d7; --danger:#d95f4b; --known:#4a7fb5;
+    --shadow:0 2px 10px rgba(34,48,42,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#141816; --surface:#1f2522; --surface2:#262e2a; --ink:#eef3ef; --ink2:#a9bab0;
+      --line:#333d37; --accent:#35bd8d; --accent-ink:#0d1512; --accent-soft:#1d3a2f;
+      --warm:#f2b84b; --warm-soft:#3d3210; --danger:#e07a63; --known:#7aa8d8;
+      --shadow:0 2px 10px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    line-height:1.5;}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+  .wrap{max-width:560px;margin:0 auto;padding:16px 16px 40px;}
+  .view{display:none;}
+  .view.on{display:block;}
+
+  /* ---------- home ---------- */
+  .home-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 14px;}
+  .home-head h1{font-size:24px;font-weight:900;margin:0;letter-spacing:.02em;}
+  .icon-btn{min-width:52px;min-height:52px;padding:8px 14px;border-radius:14px;background:var(--surface);
+    border:1px solid var(--line);font-size:17px;font-weight:700;box-shadow:var(--shadow);}
+  .stat-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:18px;box-shadow:var(--shadow);}
+  .stat-nums{display:flex;gap:8px;text-align:center;}
+  .stat-nums>div{flex:1;background:var(--surface2);border-radius:14px;padding:10px 4px;}
+  .stat-nums b{display:block;font-size:26px;font-weight:900;line-height:1.2;}
+  .stat-nums span{font-size:14px;color:var(--ink2);}
+  .bar{height:12px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:14px;}
+  .bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s;}
+  .today-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:14px;box-shadow:var(--shadow);}
+  .today-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;}
+  .today-row+.today-row{border-top:1px dashed var(--line);}
+  .today-row .t{font-size:20px;font-weight:700;}
+  .today-row .t small{display:block;font-size:15px;color:var(--ink2);font-weight:500;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:12px 22px;
+    border-radius:16px;font-size:20px;font-weight:800;background:var(--accent);color:var(--accent-ink);box-shadow:var(--shadow);}
+  .btn:disabled{opacity:.45;cursor:default;}
+  .btn.ghost{background:var(--surface);color:var(--ink);border:1.5px solid var(--line);}
+  .btn.warm{background:var(--warm);color:#231a02;}
+  .btn.small{min-height:48px;font-size:17px;padding:8px 16px;border-radius:13px;}
+  .done-msg{font-size:20px;font-weight:800;text-align:center;padding:14px 6px 4px;}
+  .share-big{display:flex;width:100%;margin-top:16px;min-height:72px;font-size:23px;border-radius:18px;}
+  .home-note{text-align:center;color:var(--ink2);font-size:15px;margin-top:12px;}
+
+  /* ---------- session ---------- */
+  .sess-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+  .back-btn{min-width:52px;min-height:52px;border-radius:14px;background:var(--surface);border:1px solid var(--line);
+    font-size:20px;font-weight:800;box-shadow:var(--shadow);}
+  .sess-title{font-size:20px;font-weight:900;}
+  .sess-count{margin-left:auto;font-size:17px;color:var(--ink2);font-weight:700;}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);
+    padding:26px 18px 22px;text-align:center;}
+  .char-row{display:flex;align-items:flex-start;justify-content:center;gap:10px;}
+  .big-char{font-size:118px;font-weight:900;line-height:1.05;letter-spacing:.01em;}
+  .big-char.blank{color:var(--ink2);}
+  /* zhuyin vertical column, textbook style */
+  .zy{display:flex;flex-direction:column;align-items:center;padding-top:14px;min-width:30px;}
+  .zy-s{position:relative;font-size:27px;font-weight:700;line-height:1.28;height:1.28em;}
+  .zy-s.tone::after{content:attr(data-t);position:absolute;top:-.42em;right:-.62em;font-size:.58em;font-weight:700;}
+  .zy-s.light::before{content:"˙";position:absolute;top:-.78em;left:50%;transform:translateX(-50%);font-size:.9em;font-weight:700;}
+  .word-line{margin-top:10px;font-size:46px;font-weight:900;letter-spacing:.06em;line-height:1.25;}
+  .word-line .hl{color:var(--accent);}
+  /* word with per-char zhuyin at the right side of each char — same vertical
+     textbook layout as the big char card, scaled down to the word size */
+  .word-units{display:flex;justify-content:center;flex-wrap:wrap;align-items:flex-start;row-gap:6px;}
+  .wu{display:inline-flex;flex-direction:row;align-items:flex-start;margin:0 .08em;}
+  .wu .wc{line-height:1.25;}
+  .zy.mini{padding-top:.14em;min-width:0;margin-left:.05em;}
+  .zy.mini .zy-s{font-size:.34em;line-height:1.3;height:1.3em;}
+  .word-hint{font-size:17px;color:var(--ink2);margin-top:2px;}
+  .praise{display:none;margin:14px auto 0;max-width:420px;background:var(--warm-soft);color:var(--ink);
+    border-radius:14px;padding:12px 14px;font-size:21px;font-weight:800;}
+  .praise.on{display:block;}
+  .praise .star{color:var(--warm);font-size:24px;}
+  .card-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px;}
+  .card-btns .btn{min-height:64px;font-size:21px;}
+  .btn.listen{background:var(--accent-soft);color:var(--ink);}
+  .btn.mic{background:var(--warm);color:#231a02;}
+  .btn.mic.listening{animation:pulse 1s infinite;}
+  @keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.045);}}
+  .sess-foot{display:grid;gap:12px;margin-top:16px;}
+  .sess-foot .btn{min-height:64px;font-size:22px;}
+  .known-link{display:block;margin:14px auto 0;min-height:48px;padding:10px 18px;font-size:17px;font-weight:700;
+    color:var(--known);text-decoration:underline;text-underline-offset:4px;}
+  .options{display:grid;gap:12px;margin-top:20px;}
+  .opt-btn{min-height:84px;border-radius:18px;background:var(--surface2);border:2px solid var(--line);
+    font-size:52px;font-weight:900;color:var(--ink);}
+  .opt-btn.right{border-color:var(--accent);background:var(--accent-soft);}
+  .opt-btn.wrong{border-color:var(--danger);background:transparent;opacity:.75;}
+  .self-btns{display:none;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px;}
+  .self-btns.on{display:grid;}
+  .complete-card{text-align:center;padding:34px 20px;}
+  .complete-card .big{font-size:30px;font-weight:900;margin:8px 0 4px;}
+  .complete-card p{font-size:18px;color:var(--ink2);margin:4px 0;}
+
+  /* ---------- list ---------- */
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px;}
+  .chip{min-height:44px;padding:8px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--surface);
+    font-size:16px;font-weight:700;}
+  .chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;}
+  .cell{position:relative;min-height:66px;border-radius:14px;background:var(--surface);border:1px solid var(--line);
+    font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);}
+  .cell .dot{position:absolute;right:7px;top:7px;width:11px;height:11px;border-radius:50%;background:var(--line);}
+  .cell.s-learning .dot{background:var(--warm);}
+  .cell.s-mastered .dot{background:var(--accent);}
+  .cell.s-known .dot{background:var(--known);}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--ink2);margin:4px 0 12px;}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;background:var(--line);}
+  .legend .l-learning i{background:var(--warm);} .legend .l-mastered i{background:var(--accent);} .legend .l-known i{background:var(--known);}
+
+  /* ---------- settings ---------- */
+  .set-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px 18px;box-shadow:var(--shadow);margin-bottom:14px;}
+  .set-card h2{font-size:20px;font-weight:900;margin:0 0 6px;}
+  .set-card p{font-size:16px;color:var(--ink2);margin:0 0 12px;}
+  .stepper{display:flex;align-items:center;justify-content:center;gap:18px;}
+  .stepper button{width:60px;height:60px;border-radius:50%;background:var(--surface2);border:1.5px solid var(--line);font-size:30px;font-weight:900;}
+  .stepper b{font-size:38px;font-weight:900;min-width:70px;text-align:center;}
+  .danger-btn{color:var(--danger);font-weight:800;font-size:17px;min-height:52px;padding:10px 16px;border:1.5px solid var(--danger);border-radius:14px;width:100%;}
+
+  /* ---------- modal / toast ---------- */
+  .modal-bg{display:none;position:fixed;inset:0;background:rgba(10,15,12,.55);z-index:40;align-items:flex-end;justify-content:center;}
+  .modal-bg.on{display:flex;}
+  .modal{background:var(--surface);color:var(--ink);width:100%;max-width:560px;max-height:88vh;overflow:auto;
+    border-radius:24px 24px 0 0;padding:22px 18px calc(20px + env(safe-area-inset-bottom));}
+  .modal h2{font-size:21px;font-weight:900;margin:0 0 10px;}
+  .summary-box{background:var(--surface2);border-radius:14px;padding:14px;font-size:16.5px;white-space:pre-wrap;word-break:break-word;line-height:1.65;}
+  .modal .row-btns{display:grid;gap:10px;margin-top:14px;}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);
+    padding:13px 20px;border-radius:99px;font-size:17px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+  @media (prefers-reduced-motion: reduce){.btn.mic.listening{animation:none;} .bar i{transition:none;}}
+</style>
+
+<style>
+  :root{
+    --bg:#e8f6ff; --surface:#ffffff; --surface2:#fff1cf; --ink:#20344d; --ink2:#5b7186;
+    --line:#cfe8f7; --accent:#ff6b4a; --accent-ink:#ffffff; --accent-soft:#d9f7e3;
+    --warm:#ffc531; --warm-soft:#ffe9a8; --danger:#ff5252; --known:#2d9cdb;
+    --shadow:0 12px 32px rgba(31,90,140,.13), 0 2px 6px rgba(31,90,140,.07);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#14213b; --surface:#1e2e4d; --surface2:#27395e; --ink:#f4f9ff; --ink2:#a9c2dc;
+      --line:#33486e; --accent:#ff8a5c; --accent-ink:#ffffff; --accent-soft:#1e4636;
+      --warm:#ffd166; --warm-soft:#4a3a12; --danger:#ff7b72; --known:#56ccf2;
+      --shadow:0 12px 32px rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.25);
+    }
+  }
+  .stat-card,.today-card,.set-card{border-radius:28px;border-color:transparent;padding:22px;}
+  .card{border-radius:30px;border-color:transparent;padding:36px 22px 30px;}
+  .home-head h1,.sess-title,.complete-card .big{font-family:"Noto Serif TC","Noto Sans TC",serif;letter-spacing:.05em;}
+  .big-char{font-family:"Noto Sans TC","PingFang TC",sans-serif;font-size:132px;}
+  .word-line{font-family:"Noto Sans TC","PingFang TC",sans-serif;}
+  .card-btns .btn{font-size:19px;white-space:nowrap;padding:12px 8px;}
+  .stat-nums b{font-family:"Noto Serif TC",serif;}
+  .stat-nums>div{border-radius:18px;padding:12px 4px;}
+  .bar{height:10px;}
+  .bar i{background:linear-gradient(90deg,#ffc531,#ff6b4a,#22b573);}
+  .stars{display:flex;gap:4px;justify-content:center;margin-top:13px;font-size:19px;line-height:1;color:var(--line);}
+  .stars span.on{color:var(--warm);}
+  .btn{border-radius:20px;letter-spacing:.03em;transition:transform .12s ease;}
+  .btn:active{transform:scale(.97);}
+  .btn.small{border-radius:15px;}
+  .share-big{border-radius:22px;}
+  .icon-btn{border-radius:16px;border-color:transparent;}
+  .back-btn{border-radius:16px;border-color:transparent;}
+  .opt-btn{border-radius:22px;font-family:"Noto Serif TC",serif;border-color:transparent;box-shadow:var(--shadow);}
+  .cell{border-radius:18px;border-color:transparent;font-family:"Noto Serif TC",serif;}
+  .chip{border-color:transparent;box-shadow:var(--shadow);}
+  .chip.on{box-shadow:none;}
+  .modal{border-radius:28px 28px 0 0;}
+  .summary-box{border-radius:18px;}
+  .danger-btn{border-radius:16px;}
+  .praise{border-radius:16px;}
+  .praise.on{animation:praisePop .45s cubic-bezier(.2,.9,.3,1.25);}
+  .praise .star{display:inline-block;animation:starBounce .55s ease;}
+  @keyframes praisePop{0%{transform:scale(.92);opacity:0;}60%{transform:scale(1.03);opacity:1;}100%{transform:scale(1);opacity:1;}}
+  @keyframes starBounce{0%{transform:translateY(0) scale(1);}40%{transform:translateY(-6px) scale(1.25);}100%{transform:translateY(0) scale(1);}}
+  @media (prefers-reduced-motion: reduce){.praise.on,.praise .star{animation:none;} .btn{transition:none;}}
+
+  /* ---------- bright kid colors ---------- */
+  .home-head h1{color:var(--accent);}
+  /* status dots: bigger, saturated, with a white ring so they pop */
+  .cell .dot{width:15px;height:15px;right:6px;top:6px;background:#b9d2e4;
+    border:2px solid #fff;box-shadow:0 1px 4px rgba(20,50,80,.30);}
+  .cell.s-learning .dot{background:#ff9f1c;}
+  .cell.s-mastered .dot{background:#22b573;}
+  .cell.s-known .dot{background:#2d9cdb;}
+  .legend i{width:14px;height:14px;background:#b9d2e4;}
+  .legend .l-learning i{background:#ff9f1c;}
+  .legend .l-mastered i{background:#22b573;}
+  .legend .l-known i{background:#2d9cdb;}
+  /* each stat tile gets its own candy color */
+  .stat-nums>div:nth-child(1){background:rgba(34,181,115,.16);}
+  .stat-nums>div:nth-child(1) b{color:#1f9d63;}
+  .stat-nums>div:nth-child(2){background:rgba(255,159,28,.20);}
+  .stat-nums>div:nth-child(2) b{color:#d97c06;}
+  .stat-nums>div:nth-child(3){background:rgba(45,156,219,.16);}
+  .stat-nums>div:nth-child(3) b{color:#1b7fc1;}
+  .stat-nums>div:nth-child(4){background:rgba(255,107,157,.15);}
+  .stat-nums>div:nth-child(4) b{color:#e14e86;}
+  /* review button in bright sky blue, so the three actions read as different colors */
+  #btn-start-review{background:#2d9cdb;color:#ffffff;}
+  .btn.listen{background:#d6efff;}
+  @media (prefers-color-scheme: dark){
+    .stat-nums>div:nth-child(1) b{color:#5bd99a;}
+    .stat-nums>div:nth-child(2) b{color:#ffb84d;}
+    .stat-nums>div:nth-child(3) b{color:#6ec3f0;}
+    .stat-nums>div:nth-child(4) b{color:#ff8fbf;}
+    .btn.listen{background:#27395e;}
+  }
+
+  /* ---------- add-to-home-screen ---------- */
+  .hs-banner{display:none;background:var(--warm-soft);border-radius:20px;padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow);}
+  .hs-banner.on{display:block;}
+  .hs-banner b{display:block;font-size:18px;font-weight:900;margin-bottom:2px;}
+  .hs-banner p{font-size:15.5px;color:var(--ink);margin:0 0 10px;line-height:1.55;}
+  .hs-banner .btn{min-height:50px;font-size:17px;}
+  .hs-steps{margin:0;padding-left:22px;font-size:16.5px;line-height:1.75;color:var(--ink);}
+  .hs-steps b{font-weight:900;}
+  .hs-note{font-size:15px;color:var(--ink2);margin-top:12px;line-height:1.6;}
+</style>
+<style>
+  /* ---------- bigger, bolder, bouncier: interaction pass ---------- */
+  .btn{min-height:68px;font-size:22px;font-weight:900;padding:14px 26px;border-radius:22px;}
+  .btn.small{min-height:56px;font-size:19px;padding:10px 20px;}
+  .btn.ghost{border-width:2px;}
+  .icon-btn{min-width:62px;min-height:62px;font-size:19px;font-weight:900;padding:10px 16px;}
+  .back-btn{min-width:62px;min-height:62px;font-size:24px;font-weight:900;}
+  .card-btns .btn{min-height:80px;font-size:23px;font-weight:900;}
+  .sess-foot .btn{min-height:80px;font-size:24px;}
+  .share-big{min-height:88px;font-size:26px;}
+  .opt-btn{min-height:102px;font-size:58px;}
+  .chip{min-height:54px;font-size:18px;font-weight:900;padding:10px 18px;}
+  .cell{min-height:76px;font-size:27px;font-weight:900;letter-spacing:.04em;}
+  .stepper button{width:72px;height:72px;font-size:36px;}
+  .stepper b{font-size:42px;}
+  .known-link{font-size:19px;font-weight:900;min-height:58px;padding:12px 20px;}
+  .danger-btn{min-height:60px;font-size:19px;font-weight:900;}
+  [data-qmic]{min-height:86px !important;font-size:25px !important;}
+  .modal .row-btns .btn{min-height:68px;font-size:21px;}
+  .today-row .t{font-weight:900;}
+  .sess-count{font-weight:900;}
+  .word-hint{font-weight:700;}
+
+  /* light, springy press feedback on everything tappable */
+  .btn,.opt-btn,.chip,.cell,.icon-btn,.back-btn,.stepper button,.danger-btn,.known-link{
+    -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+    transition:transform .22s cubic-bezier(.34,1.56,.64,1),filter .12s ease,box-shadow .15s ease;
+  }
+  .btn:active,.opt-btn:active,.chip:active,.cell:active,.icon-btn:active,.back-btn:active,
+  .stepper button:active,.danger-btn:active{transform:scale(.92);filter:brightness(1.09);}
+  .known-link:active{transform:scale(.95);}
+  @keyframes tapPop{0%{transform:scale(.92);}55%{transform:scale(1.055);}100%{transform:scale(1);}}
+  .tap-pop{animation:tapPop .3s cubic-bezier(.34,1.56,.64,1);}
+
+  /* bright colors that gently move: flowing gradient on the main action buttons */
+  .btn:not(.ghost):not(.listen):not(.warm):not(.mic){
+    background-image:linear-gradient(115deg,#ff6b4a 0%,#ff8a3d 45%,#ff5277 90%,#ff6b4a 130%);
+    background-size:220% 100%;
+    animation:btnFlow 3.4s ease-in-out infinite;
+  }
+  .btn.warm,.btn.mic{
+    background-image:linear-gradient(115deg,#ffc531 0%,#ffd94d 45%,#ff9f1c 95%,#ffc531 130%);
+    background-size:220% 100%;
+    animation:btnFlow 3.4s ease-in-out infinite;
+  }
+  @keyframes btnFlow{0%,100%{background-position:0% 50%;}50%{background-position:100% 50%;}}
+
+  /* home progress stars twinkle once earned */
+  .stars span.on{display:inline-block;animation:twinkle 1.5s ease-in-out infinite alternate;}
+  .stars span.on:nth-child(2n){animation-delay:.35s;}
+  .stars span.on:nth-child(3n){animation-delay:.7s;}
+  @keyframes twinkle{from{transform:scale(1) rotate(-4deg);}to{transform:scale(1.3) rotate(6deg);}}
+
+  /* completion card: the big star keeps bouncing happily */
+  .complete-card>div:first-child{display:inline-block;animation:bigStar 0.85s ease-in-out infinite alternate;}
+  @keyframes bigStar{from{transform:translateY(0) scale(1) rotate(-5deg);}to{transform:translateY(-10px) scale(1.14) rotate(6deg);}}
+
+  /* star burst layer (spawned by JS when she gets one right / finishes) */
+  .star-burst{position:fixed;inset:0;pointer-events:none;z-index:90;overflow:hidden;}
+  .star-burst span{position:absolute;line-height:1;text-shadow:0 2px 8px rgba(30,60,90,.25);
+    animation:burstFly .9s cubic-bezier(.17,.67,.35,1) forwards;will-change:transform,opacity;}
+  @keyframes burstFly{
+    0%{transform:translate(-50%,-50%) scale(.35) rotate(0deg);opacity:1;}
+    65%{opacity:1;}
+    100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.2) rotate(var(--rot));opacity:0;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .tap-pop,.stars span.on,.complete-card>div:first-child,
+    .btn:not(.ghost):not(.listen):not(.warm):not(.mic),.btn.warm,.btn.mic{animation:none;}
+    .btn,.opt-btn,.chip,.cell,.icon-btn,.back-btn,.stepper button,.danger-btn,.known-link{transition:none;}
+  }
+</style>
+<style>
+  /* ---------- version badge ---------- */
+  .version-line{text-align:center;margin:-4px 0 12px;}
+  .version-pill{display:inline-block;background:var(--warm);color:#231a02;font-size:16px;font-weight:900;
+    padding:6px 18px;border-radius:99px;box-shadow:var(--shadow);letter-spacing:.06em;}
+</style>
+<style>
+  /* ---------- 手機直式排版修正（第 14 版） ----------
+     目標：所有頁面的元素都收進畫面寬度內，不左右溢出；
+     長文字斷行時不讓標點跑到行首、也不讓單一字被孤立掉到下一行。
+     只動排版，不動顏色與功能。 */
+
+  /* 安全網：任何子元素都不該把整頁往橫向撐開 */
+  body{overflow-x:clip;}
+  /* 中文標點禁則：句號、逗號、頓號、右括號等不會被擠到下一行行首，
+     斷行點會自動往前挪，避免「完，」這類落單標點 */
+  body{line-break:strict;}
+  /* 短句用平衡斷行：兩行長度接近，不會剩最後一個字孤零零一行 */
+  .today-row .t small,.praise,.word-hint,.home-note,.done-msg,
+  .complete-card p,.set-card p,.hs-banner p,.hs-note,.toast,
+  .card p,.modal p{text-wrap:balance;}
+
+  /* 首頁頂欄：標題可收縮、按鈕不被擠變形，太窄時按鈕自動換到下一行 */
+  .home-head{flex-wrap:wrap;}
+  .home-head h1{flex:1 1 auto;min-width:0;}
+  .home-head>div{flex:none;}
+
+  /* 首頁三列（新字／複習／小考）：左邊文字可收縮換行，
+     右邊按鈕固定不縮小、文字不許斷行（修「開始／小考」被擠成兩行） */
+  .today-row .t{flex:1 1 auto;min-width:0;}
+  .today-row .btn{flex:none;white-space:nowrap;}
+
+  /* 統計小卡：四格可收縮，標籤不換行（修「本來就／會」孤字） */
+  .stat-nums>div{min-width:0;}
+  .stat-nums span{white-space:nowrap;}
+
+  /* 練習頁頂欄（學新字／複習／小考共用）：標題可收縮、題數不被擠出畫面，
+     太窄時題數自動換行，不再往右溢出 */
+  .sess-head{flex-wrap:wrap;}
+  .sess-title{min-width:0;}
+  .sess-count{flex:none;white-space:nowrap;}
+
+  /* 字卡：大字＋注音整列不超出卡片；詞語注音列可換行但不溢出 */
+  .char-row{max-width:100%;}
+  .word-units{max-width:100%;}
+  .card-btns .btn{min-width:0;}
+
+  /* 小考頁：題目卡、正確唸法區、唸唸看按鈕都收進卡片寬度；
+     按鈕文字太長時整齊換行置中，不撐破按鈕 */
+  [data-qmic]{max-width:100%;white-space:normal;line-height:1.35;text-align:center;}
+  .self-btns .btn{min-width:0;white-space:nowrap;}
+  [data-answer]{max-width:100%;}
+  [data-answer] .char-row{flex-wrap:nowrap;}
+  [data-answer] .sess-foot .btn{white-space:nowrap;}
+
+  /* 窄螢幕（多數手機直式 ≤400px）：整體收一號，讓每一頁都留得下邊距 */
+  @media (max-width:400px){
+    .wrap{padding:12px 12px 32px;}
+    .stat-card,.today-card,.set-card{padding:16px;}
+    .card{padding:28px 14px 24px;}
+    .stat-nums{gap:6px;}
+    .stat-nums>div{padding:10px 2px;}
+    .stat-nums b{font-size:23px;}
+    .stat-nums span{font-size:12.5px;}
+    .home-head h1{font-size:21px;}
+    .icon-btn{min-width:54px;min-height:54px;font-size:17px;padding:8px 12px;}
+    .today-row{gap:8px;}
+    .today-row .t{font-size:18px;}
+    .today-row .t small{font-size:13.5px;}
+    .today-row .btn{min-height:60px;font-size:19px;padding:12px 16px;}
+    .share-big{min-height:76px;font-size:23px;padding:12px 16px;}
+    .big-char{font-size:104px;}
+    .zy{padding-top:10px;min-width:24px;}
+    .zy-s{font-size:22px;}
+    .word-line{font-size:38px;}
+    .word-hint{font-size:15.5px;}
+    .praise{font-size:19px;}
+    .card-btns{gap:10px;}
+    .card-btns .btn{min-height:68px;font-size:19px;padding:10px 4px;}
+    .sess-head{gap:8px;}
+    .back-btn{min-width:54px;min-height:54px;font-size:21px;}
+    .sess-title{font-size:18px;}
+    .sess-count{font-size:14.5px;}
+    .sess-foot .btn{min-height:68px;font-size:21px;}
+    .opt-btn{min-height:88px;font-size:48px;}
+    [data-qmic]{min-height:76px !important;font-size:21px !important;padding:10px 12px;}
+    .stepper{gap:12px;}
+    .stepper button{width:60px;height:60px;font-size:30px;}
+    .stepper b{font-size:34px;min-width:56px;}
+    .known-link{font-size:17.5px;}
+    .modal{padding:20px 14px calc(18px + env(safe-area-inset-bottom));}
+  }
+</style>
+
+<style>
+  /* ---------- 每個按鈕一個顏色（第 21 版） ----------
+     同一畫面裡的按鈕顏色都不重複；同一種功能在不同畫面用同一個顏色，
+     小朋友看顏色就知道按下去會做什麼。改成實色，拿掉共用的橘色流動漸層。 */
+  .btn,.btn.warm,.btn.mic{background-image:none;animation:none;}
+
+  /* 首頁 */
+  #btn-goto-list{background:#0b8a8a;color:#ffffff;}          /* 詞表：青綠 */
+  #btn-goto-settings{background:#ffb703;color:#3a2a00;}      /* 設定：黃 */
+  #btn-hs-how{background:#9c6644;color:#ffffff;}             /* 加入主畫面步驟：咖啡 */
+  #btn-start-learn{background:#f04e30;color:#ffffff;}        /* 開始學：珊瑚紅 */
+  #btn-start-review{background:#1b7fc1;color:#ffffff;}       /* 開始複習：天空藍 */
+  #btn-start-quiz,#btn-to-quiz{background:#7158c4;color:#ffffff;} /* 小考：葡萄紫 */
+  #btn-start-advance,#btn-advance-after-session,#btn-advance-after-quiz{background:#178a54;color:#ffffff;} /* 學下一批：綠 */
+  #btn-share-home,#btn-share-done,#btn-share-done2,#btn-sum-share{background:#d63d7f;color:#ffffff;} /* 告訴爸爸：桃紅 */
+
+  /* 練習卡 */
+  .back-btn{background:#2b4c7e;color:#ffffff;}                /* 返回：深藍 */
+  .btn.listen{background:#12a5b4;color:#ffffff;}             /* 聽發音：水藍綠 */
+  .btn.mic{background:#ffc531;color:#3a2a00;}                /* 我唸唸看：金黃 */
+  [data-act="self-pass"],[data-qpass]{background:#22b573;color:#ffffff;} /* 我唸對了：亮綠 */
+  [data-act="self-fail"],[data-qfail]{background:#ffe0e6;color:#c92a4b;border:2px solid #ff8fab;} /* 還不熟／唸錯了：粉紅 */
+  [data-prev]{background:#e7e2ff;color:#574b9e;border:2px solid #bdb2f2;} /* 上一個：薰衣草 */
+  [data-next]:not(.ghost),[data-qnext]{background:#f04e30;color:#ffffff;} /* 下一個：珊瑚紅 */
+  .sess-foot .btn.ghost[data-next]{background:#e3ecf5;color:#3d5a80;border:2px solid #a9c2dc;} /* 先跳過：灰藍 */
+  .known-link{color:#1b7fc1;}                                /* 本來就會跳過：藍字 */
+
+  /* 複習選詞：每個選項一種粉彩色 */
+  .options .opt-btn:nth-child(1){background:#ffe3ec;}
+  .options .opt-btn:nth-child(2){background:#d9f2e3;}
+  .options .opt-btn:nth-child(3){background:#d6efff;}
+  .options .opt-btn:nth-child(4){background:#fff1cf;}
+  .options .opt-btn.right{background:#22b573;color:#ffffff;}
+  .options .opt-btn.wrong{background:#ffe0e6;color:#c92a4b;}
+
+  /* 完成畫面 */
+  #btn-to-home,#btn-to-home2{background:#2b6cb0;color:#ffffff;} /* 回首頁：藍 */
+
+  /* 詞表：程度籤和詞格輪流換色，相鄰不撞色 */
+  .chip:nth-child(6n+1){background:#ffe3ec;color:#a4133c;}
+  .chip:nth-child(6n+2){background:#ffe9c7;color:#9a5b00;}
+  .chip:nth-child(6n+3){background:#fff3b0;color:#7a6200;}
+  .chip:nth-child(6n+4){background:#d9f2e3;color:#0f6b3c;}
+  .chip:nth-child(6n+5){background:#d6efff;color:#14568a;}
+  .chip:nth-child(6n+6){background:#e7e2ff;color:#4a3f8f;}
+  .chip.on{color:#ffffff;}
+  .chip.on:nth-child(6n+1){background:#d63d7f;}
+  .chip.on:nth-child(6n+2){background:#e07b00;}
+  .chip.on:nth-child(6n+3){background:#c9a100;}
+  .chip.on:nth-child(6n+4){background:#178a54;}
+  .chip.on:nth-child(6n+5){background:#1b7fc1;}
+  .chip.on:nth-child(6n+6){background:#7158c4;}
+  .cell:nth-child(6n+1){background:#fff0f4;}
+  .cell:nth-child(6n+2){background:#fff4e0;}
+  .cell:nth-child(6n+3){background:#fffbe0;}
+  .cell:nth-child(6n+4){background:#eafaf0;}
+  .cell:nth-child(6n+5){background:#eaf6ff;}
+  .cell:nth-child(6n+6){background:#f1efff;}
+
+  /* 設定 */
+  #step-minus{background:#ff6b81;color:#ffffff;border-color:transparent;}
+  #step-plus{background:#22b573;color:#ffffff;border-color:transparent;}
+  #btn-check-update{background:#0b8a8a;color:#ffffff;border-color:transparent;}
+  .danger-btn{background:#fff0f0;}
+
+  /* 彈出視窗 */
+  #btn-modal-known{background:#2d9cdb;color:#ffffff;}
+  #btn-modal-reset{background:#7158c4;color:#ffffff;border-color:transparent;}
+  #btn-modal-close,#btn-sum-close{background:#5b7186;color:#ffffff;border-color:transparent;}
+
+  @media (prefers-color-scheme: dark){
+    [data-act="self-fail"],[data-qfail]{background:#4a2230;color:#ffb3c2;border-color:#8a4258;}
+    [data-prev]{background:#332e57;color:#cfc7ff;border-color:#574b9e;}
+    .sess-foot .btn.ghost[data-next]{background:#27395e;color:#bcd6f2;border-color:#3d5a80;}
+    .options .opt-btn:nth-child(1){background:#4a2a38;}
+    .options .opt-btn:nth-child(2){background:#1e4636;}
+    .options .opt-btn:nth-child(3){background:#1d3a57;}
+    .options .opt-btn:nth-child(4){background:#4a3a12;}
+    .options .opt-btn.wrong{background:#4a2230;color:#ffb3c2;}
+    .cell:nth-child(6n+1){background:#3a2731;}
+    .cell:nth-child(6n+2){background:#3d2f1c;}
+    .cell:nth-child(6n+3){background:#3a3517;}
+    .cell:nth-child(6n+4){background:#1e3a2a;}
+    .cell:nth-child(6n+5){background:#1d334d;}
+    .cell:nth-child(6n+6){background:#2e2a4d;}
+    .danger-btn{background:#3d2126;}
+  }
+  @media (prefers-reduced-motion: reduce){.btn,.btn.warm,.btn.mic{animation:none;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ======= HOME ======= -->
+  <section class="view on" id="view-home">
+    <div class="home-head">
+      <h1>每天認詞練習</h1>
+      <div style="display:flex;gap:8px;">
+        <button class="icon-btn" id="btn-goto-list">詞表</button>
+        <button class="icon-btn" id="btn-goto-settings">設定</button>
+      </div>
+    </div>
+    <div class="version-line"><span class="version-pill">第 <span class="app-ver">21</span> 版</span></div>
+
+    <div class="hs-banner" id="hs-banner">
+      <b>想把練習放上主畫面？</b>
+      <p>你現在是在別的 App 裡面打開這個連結，從這裡加入主畫面，打開時會先被要求登入。請先改用手機的瀏覽器（Safari 或 Chrome）打開這個連結，再加入主畫面，就能直接練習。</p>
+      <button class="btn warm small" id="btn-hs-how">看加入主畫面的步驟</button>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-nums">
+        <div><b id="st-mastered">0</b><span>已學會</span></div>
+        <div><b id="st-learning">0</b><span>正在學</span></div>
+        <div><b id="st-known">0</b><span>本來就會</span></div>
+        <div><b id="st-unseen">0</b><span>還沒學</span></div>
+      </div>
+      <div class="bar"><i id="st-bar" style="width:0%"></i></div><div class="stars" id="st-stars"></div>
+    </div>
+
+    <div class="today-card">
+      <div class="today-row">
+        <div class="t">今天的新詞<small id="new-sub">學新的詞語</small></div>
+        <button class="btn" id="btn-start-learn">開始學</button>
+      </div>
+      <div class="today-row">
+        <div class="t">今天的複習<small id="rev-sub">複習學過的詞</small></div>
+        <button class="btn" id="btn-start-review">開始複習</button>
+      </div>
+      <div class="today-row"><div class="t">練完小考<small id="quiz-sub">把今天的練習做完，就能小考</small></div><button class="btn warm" id="btn-start-quiz">開始小考</button></div>
+      <div class="done-msg" id="today-done" style="display:none;">今天的練習都完成了，你好棒！</div>
+      <div class="today-row" id="advance-row" style="display:none;">
+        <div class="t">想多學一點？<small id="advance-sub">提前學下一批新詞</small></div>
+        <button class="btn" id="btn-start-advance">學下一批</button>
+      </div>
+    </div>
+
+    <button class="btn warm share-big" id="btn-share-home">告訴爸爸我練完了</button>
+    <p class="home-note">練完按上面這顆按鈕，把今天的練習傳給爸爸。</p>
+  </section>
+
+  <!-- ======= SESSION ======= -->
+  <section class="view" id="view-session">
+    <div class="sess-head">
+      <button class="back-btn" id="btn-sess-back" aria-label="回首頁">←</button>
+      <div class="sess-title" id="sess-title">學新詞</div>
+      <div class="sess-count" id="sess-count"></div>
+    </div>
+    <div id="sess-body"></div>
+  </section>
+
+  <!-- ======= LIST ======= -->
+  <section class="view" id="view-list">
+    <div class="sess-head">
+      <button class="back-btn" data-back aria-label="回首頁">←</button>
+      <div class="sess-title">詞表</div>
+    </div>
+    <div class="legend">
+      <span><i></i>還沒學</span>
+      <span class="l-learning"><i></i>正在學</span>
+      <span class="l-mastered"><i></i>已學會</span>
+      <span class="l-known"><i></i>本來就會</span>
+    </div>
+    <p style="color:var(--ink2);font-size:15.5px;margin:0 0 10px;">點一個詞語可以聽發音、練習唸；爸爸媽媽也可以把本來就會的詞標起來跳過。</p>
+    <div class="chips" id="level-chips"></div>
+    <div class="grid" id="char-grid"></div>
+  </section>
+
+  <!-- ======= SETTINGS ======= -->
+  <section class="view" id="view-settings">
+    <div class="sess-head">
+      <button class="back-btn" data-back aria-label="回首頁">←</button>
+      <div class="sess-title">設定</div>
+    </div>
+    <div class="set-card">
+      <h2>每天學幾個新詞</h2>
+      <p>每天新詞的數量，可以選 1 到 30 個。</p>
+      <div class="stepper">
+        <button id="step-minus" aria-label="減少">−</button>
+        <b id="step-val">15</b>
+        <button id="step-plus" aria-label="增加">＋</button>
+      </div>
+    </div>
+    <div class="set-card">
+      <h2>把練習加到主畫面</h2>
+      <p id="hs-status">加到主畫面之後，點圖示會用瀏覽器直接打開練習頁，不用登入 Muse。</p>
+      <div id="hs-guide">
+        <ol class="hs-steps">
+          <li>先用手機的瀏覽器打開爸爸傳給你的連結：iPhone 用 <b>Safari</b>，Android 用 <b>Chrome</b>，確認有看到練習頁再繼續。不要在 Muse App 或 LINE 裡面直接加入主畫面，從 App 裡加的圖示打開時會跳到 Muse 的登入畫面。</li>
+          <li>iPhone：在 Safari 點下方的<b>「分享」</b>按鈕，再點<b>「加入主畫面」</b>。Android：在 Chrome 點右上角<b>「⋮」</b>，再點<b>「加入主畫面」</b>。</li>
+          <li>名稱會自動帶入「認詞練習」，按<b>「加入／新增」</b>就完成了。之後點主畫面的圖示，就會直接進練習頁。</li>
+        </ol>
+        <p class="hs-note">如果主畫面上已經有一個打開會跳到 Muse 登入畫面的舊圖示，先把它刪掉，再照上面的步驟重新加一次就好。舊圖示記住的是要登入才能開的舊開啟方式，留著不會自己變好。</p>
+      </div>
+    </div>
+    <div class="set-card">
+      <h2>發音練習</h2>
+      <p id="sr-status">正在檢查這支手機能不能聽你唸…</p>
+    </div>
+    <div class="set-card">
+      <h2>版本</h2>
+      <p>現在是第 <span class="app-ver">21</span> 版。有新版的時候，從主畫面打開會自動更新到最新版，不會停在舊的。</p>
+      <button class="btn small ghost" id="btn-check-update" style="width:100%;">檢查有沒有新版</button>
+    </div>
+    <div class="set-card">
+      <h2>全部重新開始</h2>
+      <p>把所有練習紀錄清掉，從頭開始。清掉就救不回來了。</p>
+      <button class="danger-btn" id="btn-reset">清除全部紀錄</button>
+    </div>
+  </section>
+</div>
+
+<!-- ======= CHAR MODAL ======= -->
+<div class="modal-bg" id="modal-char-bg">
+  <div class="modal">
+    <div id="modal-char-body"></div>
+    <div class="row-btns">
+      <button class="btn" id="btn-modal-known">這個詞本來就會，跳過</button>
+      <button class="btn ghost" id="btn-modal-reset">重新練習這個詞</button>
+      <button class="btn ghost" id="btn-modal-close">關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======= SUMMARY MODAL ======= -->
+<div class="modal-bg" id="modal-sum-bg">
+  <div class="modal">
+    <h2>今天的練習報告</h2>
+    <div class="summary-box" id="summary-text"></div>
+    <div class="row-btns">
+      <button class="btn warm" id="btn-sum-share" style="min-height:64px;font-size:21px;">傳給爸爸</button>
+      <button class="btn ghost" id="btn-sum-close">關閉</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+var DATA = [[1,"一","ㄧ","一個"],[1,"二","ㄦˋ","二月"],[1,"三","ㄙㄢ","三天"],[1,"四","ㄙˋ","四季"],[1,"五","ㄨˇ","五月"],[1,"六","ㄌㄧㄡˋ","六月"],[1,"七","ㄑㄧ","七月"],[1,"八","ㄅㄚ","八月"],[1,"九","ㄐㄧㄡˇ","九月"],[1,"十","ㄕˊ","十月"],[1,"人","ㄖㄣˊ","人家"],[1,"大","ㄉㄚˋ","大人"],[1,"小","ㄒㄧㄠˇ","小鳥"],[1,"山","ㄕㄢ","山上"],[1,"水","ㄕㄨㄟˇ","喝水"],[1,"火","ㄏㄨㄛˇ","火車"],[1,"木","ㄇㄨˋ","木頭"],[1,"日","ㄖˋ","日出"],[1,"月","ㄩㄝˋ","月亮"],[1,"天","ㄊㄧㄢ","天空"],[1,"上","ㄕㄤˋ","上學"],[1,"下","ㄒㄧㄚˋ","下雨"],[1,"左","ㄗㄨㄛˇ","左手"],[1,"右","ㄧㄡˋ","右手"],[1,"中","ㄓㄨㄥ","中間"],[1,"口","ㄎㄡˇ","開口"],[1,"手","ㄕㄡˇ","雙手"],[1,"目","ㄇㄨˋ","目光"],[1,"耳","ㄦˇ","耳朵"],[1,"足","ㄗㄨˊ","足球"],[1,"子","ㄗˇ","孩子"],[1,"女","ㄋㄩˇ","女生"],[1,"男","ㄋㄢˊ","男生"],[1,"爸","ㄅㄚˋ","爸爸"],[1,"媽","ㄇㄚ","媽媽"],[1,"哥","ㄍㄜ","哥哥"],[1,"弟","ㄉㄧˋ","弟弟"],[1,"姐","ㄐㄧㄝˇ","姐姐"],[1,"妹","ㄇㄟˋ","妹妹"],[1,"我","ㄨㄛˇ","我們"],[1,"你","ㄋㄧˇ","你好"],[1,"他","ㄊㄚ","他們"],[1,"她","ㄊㄚ","她們"],[1,"們","ㄇㄣ˙","我們"],[1,"好","ㄏㄠˇ","你好"],[1,"不","ㄅㄨˋ","不行"],[1,"是","ㄕˋ","是不是"],[1,"的","ㄉㄜ˙","我的"],[1,"了","ㄌㄜ˙","好了"],[1,"在","ㄗㄞˋ","在家"],[1,"有","ㄧㄡˇ","有趣"],[1,"來","ㄌㄞˊ","來了"],[1,"去","ㄑㄩˋ","去玩"],[1,"看","ㄎㄢˋ","看書"],[1,"吃","ㄔ","吃飯"],[1,"喝","ㄏㄜ","喝水"],[1,"走","ㄗㄡˇ","走路"],[1,"跑","ㄆㄠˇ","跑步"],[1,"飛","ㄈㄟ","飛機"],[1,"車","ㄔㄜ","火車"],[1,"門","ㄇㄣˊ","開門"],[1,"開","ㄎㄞ","開心"],[1,"書","ㄕㄨ","書包"],[1,"包","ㄅㄠ","書包"],[1,"筆","ㄅㄧˇ","鉛筆"],[1,"紙","ㄓˇ","白紙"],[1,"花","ㄏㄨㄚ","花朵"],[1,"草","ㄘㄠˇ","小草"],[1,"鳥","ㄋㄧㄠˇ","小鳥"],[1,"魚","ㄩˊ","小魚"],[2,"頭","ㄊㄡˊ","頭髮"],[2,"臉","ㄌㄧㄢˇ","洗臉"],[2,"眼","ㄧㄢˇ","眼睛"],[2,"鼻","ㄅㄧˊ","鼻子"],[2,"牙","ㄧㄚˊ","牙齒"],[2,"身","ㄕㄣ","身體"],[2,"心","ㄒㄧㄣ","開心"],[2,"肚","ㄉㄨˋ","肚子"],[2,"背","ㄅㄟˋ","背後"],[2,"腳","ㄐㄧㄠˇ","左腳"],[2,"衣","ㄧ","衣服"],[2,"服","ㄈㄨˊ","衣服"],[2,"帽","ㄇㄠˋ","帽子"],[2,"鞋","ㄒㄧㄝˊ","鞋子"],[2,"褲","ㄎㄨˋ","褲子"],[2,"飯","ㄈㄢˋ","吃飯"],[2,"米","ㄇㄧˇ","白米"],[2,"菜","ㄘㄞˋ","青菜"],[2,"蛋","ㄉㄢˋ","雞蛋"],[2,"牛","ㄋㄧㄡˊ","牛奶"],[2,"奶","ㄋㄞˇ","牛奶"],[2,"茶","ㄔㄚˊ","喝茶"],[2,"糖","ㄊㄤˊ","糖果"],[2,"果","ㄍㄨㄛˇ","水果"],[2,"蘋","ㄆㄧㄥˊ","蘋果"],[2,"香","ㄒㄧㄤ","香蕉"],[2,"蕉","ㄐㄧㄠ","香蕉"],[2,"西","ㄒㄧ","西瓜"],[2,"瓜","ㄍㄨㄚ","西瓜"],[2,"桃","ㄊㄠˊ","桃子"],[2,"紅","ㄏㄨㄥˊ","紅色"],[2,"黃","ㄏㄨㄤˊ","黃色"],[2,"藍","ㄌㄢˊ","藍色"],[2,"綠","ㄌㄩˋ","綠色"],[2,"白","ㄅㄞˊ","白色"],[2,"黑","ㄏㄟ","黑色"],[2,"色","ㄙㄜˋ","顏色"],[2,"圓","ㄩㄢˊ","圓形"],[2,"長","ㄔㄤˊ","長頸鹿"],[2,"方","ㄈㄤ","方形"],[2,"春","ㄔㄨㄣ","春天"],[2,"夏","ㄒㄧㄚˋ","夏天"],[2,"秋","ㄑㄧㄡ","秋天"],[2,"冬","ㄉㄨㄥ","冬天"],[2,"季","ㄐㄧˋ","四季"],[2,"晴","ㄑㄧㄥˊ","晴天"],[2,"陰","ㄧㄣ","陰天"],[2,"雪","ㄒㄩㄝˇ","下雪"],[2,"星","ㄒㄧㄥ","星星"],[2,"太","ㄊㄞˋ","太陽"],[2,"陽","ㄧㄤˊ","太陽"],[2,"光","ㄍㄨㄤ","光亮"],[2,"明","ㄇㄧㄥˊ","明天"],[2,"早","ㄗㄠˇ","早上"],[2,"晚","ㄨㄢˇ","晚上"],[2,"夜","ㄧㄝˋ","夜晚"],[2,"午","ㄨˇ","中午"],[2,"今","ㄐㄧㄣ","今天"],[2,"昨","ㄗㄨㄛˊ","昨天"],[2,"年","ㄋㄧㄢˊ","今年"],[2,"風","ㄈㄥ","風車"],[2,"雲","ㄩㄣˊ","白雲"],[2,"雨","ㄩˇ","下雨"],[2,"矮","ㄞˇ","矮小"],[2,"胖","ㄆㄤˋ","小胖"],[2,"瘦","ㄕㄡˋ","瘦小"],[2,"快","ㄎㄨㄞˋ","很快"],[2,"慢","ㄇㄢˋ","很慢"],[2,"遠","ㄩㄢˇ","很遠"],[2,"近","ㄐㄧㄣˋ","很近"],[3,"校","ㄒㄧㄠˋ","學校"],[3,"學","ㄒㄩㄝˊ","學生"],[3,"生","ㄕㄥ","學生"],[3,"老","ㄌㄠˇ","老師"],[3,"師","ㄕˊ","老師"],[3,"同","ㄊㄨㄥˊ","同學"],[3,"班","ㄅㄢ","班長"],[3,"課","ㄎㄜˋ","上課"],[3,"讀","ㄉㄨˊ","讀書"],[3,"寫","ㄒㄧㄝˇ","寫字"],[3,"字","ㄗˋ","寫字"],[3,"畫","ㄏㄨㄚˋ","畫畫"],[3,"唱","ㄔㄤˋ","唱歌"],[3,"歌","ㄍㄜ","唱歌"],[3,"跳","ㄊㄧㄠˋ","跳舞"],[3,"舞","ㄨˇ","跳舞"],[3,"游","ㄧㄡˊ","游泳"],[3,"泳","ㄩㄥˇ","游泳"],[3,"球","ㄑㄧㄡˊ","足球"],[3,"玩","ㄨㄢˊ","玩耍"],[3,"笑","ㄒㄧㄠˋ","微笑"],[3,"哭","ㄎㄨ","大哭"],[3,"睡","ㄕㄨㄟˋ","睡覺"],[3,"覺","ㄐㄧㄠˋ","睡覺"],[3,"起","ㄑㄧˇ","起床"],[3,"床","ㄔㄨㄤˊ","起床"],[3,"洗","ㄒㄧˇ","洗手"],[3,"澡","ㄗㄠˇ","洗澡"],[3,"刷","ㄕㄨㄚ","刷牙"],[3,"穿","ㄔㄨㄢ","穿衣"],[3,"脫","ㄊㄨㄛ","脫鞋"],[3,"站","ㄓㄢˋ","站好"],[3,"坐","ㄗㄨㄛˋ","坐下"],[3,"爬","ㄆㄚˊ","爬山"],[3,"拿","ㄋㄚˊ","拿書"],[3,"放","ㄈㄤˋ","放學"],[3,"回","ㄏㄨㄟˊ","回家"],[3,"家","ㄐㄧㄚ","回家"],[3,"室","ㄕˋ","教室"],[3,"教","ㄐㄧㄠˋ","教室"],[3,"桌","ㄓㄨㄛ","桌子"],[3,"椅","ㄧˇ","椅子"],[3,"窗","ㄔㄨㄤ","窗戶"],[3,"戶","ㄏㄨˋ","窗戶"],[3,"樓","ㄌㄡˊ","大樓"],[3,"橋","ㄑㄧㄠˊ","大橋"],[3,"路","ㄌㄨˋ","馬路"],[3,"街","ㄐㄧㄝ","街道"],[3,"店","ㄉㄧㄢˋ","商店"],[3,"買","ㄇㄞˇ","買東西"],[3,"賣","ㄇㄞˋ","賣東西"],[3,"錢","ㄑㄧㄢˊ","零用錢"],[3,"東","ㄉㄨㄥ","東西"],[3,"南","ㄋㄢˊ","南方"],[3,"北","ㄅㄟˇ","北方"],[3,"前","ㄑㄧㄢˊ","前面"],[3,"後","ㄏㄡˋ","後面"],[3,"裡","ㄌㄧˇ","裡面"],[3,"外","ㄨㄞˋ","外面"],[3,"旁","ㄆㄤˊ","旁邊"],[3,"邊","ㄅㄧㄢ","旁邊"],[3,"這","ㄓㄜˋ","這個"],[3,"那","ㄋㄚˋ","那個"],[3,"哪","ㄋㄚˇ","哪裡"],[3,"誰","ㄕㄟˊ","是誰"],[3,"麼","ㄇㄜ˙","什麼"],[3,"什","ㄕㄣˊ","什麼"],[3,"為","ㄨㄟˋ","為什麼"],[3,"可","ㄎㄜˇ","可以"],[3,"以","ㄧˇ","可以"],[4,"兔","ㄊㄨˋ","兔子"],[4,"豬","ㄓㄨ","小豬"],[4,"羊","ㄧㄤˊ","山羊"],[4,"猴","ㄏㄡˊ","猴子"],[4,"熊","ㄒㄩㄥˊ","熊貓"],[4,"象","ㄒㄧㄤˋ","大象"],[4,"鹿","ㄌㄨˋ","小鹿"],[4,"蛇","ㄕㄜˊ","小蛇"],[4,"虎","ㄏㄨˇ","老虎"],[4,"龍","ㄌㄨㄥˊ","恐龍"],[4,"恐","ㄎㄨㄥˇ","恐龍"],[4,"蝶","ㄉㄧㄝˊ","蝴蝶"],[4,"蝴","ㄏㄨˊ","蝴蝶"],[4,"蜂","ㄈㄥ","蜂蜜"],[4,"蟻","ㄧˇ","螞蟻"],[4,"螞","ㄇㄚˇ","螞蟻"],[4,"蝦","ㄒㄧㄚ","蝦子"],[4,"蟹","ㄒㄧㄝˋ","螃蟹"],[4,"螃","ㄆㄤˊ","螃蟹"],[4,"貝","ㄅㄟˋ","貝殼"],[4,"殼","ㄎㄜˊ","貝殼"],[4,"樹","ㄕㄨˋ","大樹"],[4,"葉","ㄧㄝˋ","葉子"],[4,"根","ㄍㄣ","樹根"],[4,"種","ㄓㄨㄥˇ","種子"],[4,"竹","ㄓㄨˊ","竹子"],[4,"松","ㄙㄨㄥ","松樹"],[4,"梅","ㄇㄟˊ","梅花"],[4,"蘭","ㄌㄢˊ","蘭花"],[4,"菊","ㄐㄩˊ","菊花"],[4,"湖","ㄏㄨˊ","湖水"],[4,"海","ㄏㄞˇ","大海"],[4,"河","ㄏㄜˊ","河流"],[4,"流","ㄌㄧㄡˊ","河流"],[4,"島","ㄉㄠˇ","小島"],[4,"沙","ㄕㄚ","沙子"],[4,"石","ㄕˊ","石頭"],[4,"岩","ㄧㄢˊ","岩石"],[4,"洞","ㄉㄨㄥˋ","山洞"],[4,"森","ㄙㄣ","森林"],[4,"林","ㄌㄧㄣˊ","森林"],[4,"田","ㄊㄧㄢˊ","田地"],[4,"野","ㄧㄝˇ","野外"],[4,"原","ㄩㄢˊ","草原"],[4,"谷","ㄍㄨˇ","山谷"],[4,"坡","ㄆㄛ","山坡"],[4,"岸","ㄢˋ","海岸"],[4,"港","ㄍㄤˇ","海港"],[4,"船","ㄔㄨㄢˊ","大船"],[4,"帆","ㄈㄢˊ","帆船"],[4,"醫","ㄧ","醫生"],[4,"藥","ㄧㄠˋ","吃藥"],[4,"病","ㄅㄧㄥˋ","生病"],[4,"痛","ㄊㄨㄥˋ","頭痛"],[4,"累","ㄌㄟˋ","好累"],[4,"餓","ㄜˋ","肚子餓"],[4,"渴","ㄎㄜˇ","口渴"],[4,"冷","ㄌㄥˇ","好冷"],[4,"熱","ㄖㄜˋ","好熱"],[4,"暖","ㄋㄨㄢˇ","溫暖"],[4,"貓","ㄇㄠ","小貓"],[4,"狗","ㄍㄡˇ","小狗"],[4,"馬","ㄇㄚˇ","小馬"],[4,"雞","ㄐㄧ","小雞"],[4,"鴨","ㄧㄚ","小鴨"],[4,"鵝","ㄜˊ","白鵝"],[4,"蛛","ㄓㄨ","蜘蛛"],[4,"蜘","ㄓ","蜘蛛"],[4,"蚊","ㄨㄣˊ","蚊子"],[4,"蛙","ㄨㄚ","青蛙"],[5,"語","ㄩˇ","國語"],[5,"數","ㄕㄨˋ","數學"],[5,"英","ㄧㄥ","英文"],[5,"文","ㄨㄣˊ","英文"],[5,"體","ㄊㄧˇ","體育"],[5,"育","ㄩˋ","體育"],[5,"美","ㄇㄟˇ","美術"],[5,"術","ㄕㄨˋ","美術"],[5,"音","ㄧㄣ","音樂"],[5,"樂","ㄌㄜˋ","快樂"],[5,"自","ㄗˋ","自然"],[5,"然","ㄖㄢˊ","自然"],[5,"社","ㄕㄜˋ","社會"],[5,"會","ㄏㄨㄟˋ","社會"],[5,"國","ㄍㄨㄛˊ","國語"],[5,"台","ㄊㄞˊ","台灣"],[5,"灣","ㄨㄢ","海灣"],[5,"縣","ㄒㄧㄢˋ","縣市"],[5,"市","ㄕˋ","城市"],[5,"城","ㄔㄥˊ","城市"],[5,"村","ㄘㄨㄣ","村莊"],[5,"莊","ㄓㄨㄤ","村莊"],[5,"鎮","ㄓㄣˋ","小鎮"],[5,"鄉","ㄒㄧㄤ","鄉下"],[5,"圖","ㄊㄨˊ","圖書館"],[5,"館","ㄍㄨㄢˇ","圖書館"],[5,"博","ㄅㄛˊ","博物館"],[5,"物","ㄨˋ","博物館"],[5,"園","ㄩㄢˊ","公園"],[5,"公","ㄍㄨㄥ","公園"],[5,"場","ㄔㄤˇ","廣場"],[5,"廣","ㄍㄨㄤˇ","廣場"],[5,"操","ㄘㄠ","操場"],[5,"籃","ㄌㄢˊ","籃球"],[5,"排","ㄆㄞˊ","排球"],[5,"棒","ㄅㄤˋ","棒球"],[5,"羽","ㄩˇ","羽毛"],[5,"毛","ㄇㄠˊ","羽毛"],[5,"健","ㄐㄧㄢˋ","健康"],[5,"康","ㄎㄤ","健康"],[5,"運","ㄩㄣˋ","運動"],[5,"動","ㄉㄨㄥˋ","運動"],[5,"練","ㄌㄧㄢˋ","練習"],[5,"習","ㄒㄧˊ","練習"],[5,"考","ㄎㄠˇ","考試"],[5,"試","ㄕˋ","考試"],[5,"卷","ㄐㄩㄢˋ","考卷"],[5,"答","ㄉㄚˊ","回答"],[5,"問","ㄨㄣˋ","問題"],[5,"題","ㄊㄧˊ","問題"],[5,"錯","ㄘㄨㄛˋ","錯誤"],[5,"對","ㄉㄨㄟˋ","對錯"],[5,"正","ㄓㄥˋ","正確"],[5,"確","ㄑㄩㄝˋ","正確"],[5,"認","ㄖㄣˋ","認真"],[5,"真","ㄓㄣ","認真"],[5,"懂","ㄉㄨㄥˇ","聽懂"],[5,"聽","ㄊㄧㄥ","聽話"],[5,"話","ㄏㄨㄚˋ","說話"],[5,"說","ㄕㄨㄛ","說話"],[5,"講","ㄐㄧㄤˇ","講話"],[5,"唸","ㄋㄧㄢˋ","唸書"],[5,"想","ㄒㄧㄤˇ","想念"],[5,"念","ㄋㄧㄢˋ","想念"],[5,"記","ㄐㄧˋ","記得"],[5,"忘","ㄨㄤˋ","忘記"],[5,"查","ㄔㄚˊ","查字典"],[5,"典","ㄉㄧㄢˇ","字典"],[5,"翻","ㄈㄢ","翻書"],[5,"頁","ㄧㄝˋ","書頁"],[6,"時","ㄕˊ","時間"],[6,"間","ㄐㄧㄢ","時間"],[6,"分","ㄈㄣ","分鐘"],[6,"鐘","ㄓㄨㄥ","鬧鐘"],[6,"秒","ㄇㄧㄠˇ","幾秒"],[6,"刻","ㄎㄜˋ","時刻"],[6,"期","ㄑㄧˊ","星期"],[6,"週","ㄓㄡ","週末"],[6,"末","ㄇㄛˋ","週末"],[6,"節","ㄐㄧㄝˊ","節日"],[6,"假","ㄐㄧㄚˋ","放假"],[6,"晨","ㄔㄣˊ","早晨"],[6,"昏","ㄏㄨㄣ","黃昏"],[6,"夕","ㄒㄧˋ","夕陽"],[6,"除","ㄔㄨˊ","除夕"],[6,"歲","ㄙㄨㄟˋ","十歲"],[6,"農","ㄋㄨㄥˊ","農曆"],[6,"曆","ㄌㄧˋ","農曆"],[6,"端","ㄉㄨㄢ","端午"],[6,"粽","ㄗㄨㄥˋ","粽子"],[6,"餅","ㄅㄧㄥˇ","月餅"],[6,"湯","ㄊㄤ","湯圓"],[6,"燈","ㄉㄥ","燈籠"],[6,"籠","ㄌㄨㄥˊ","燈籠"],[6,"喜","ㄒㄧˇ","喜歡"],[6,"歡","ㄏㄨㄢ","喜歡"],[6,"愛","ㄞˋ","可愛"],[6,"怕","ㄆㄚˋ","害怕"],[6,"害","ㄏㄞˋ","害怕"],[6,"氣","ㄑㄧˋ","生氣"],[6,"驚","ㄐㄧㄥ","驚訝"],[6,"訝","ㄧㄚˋ","驚訝"],[6,"急","ㄐㄧˊ","著急"],[6,"著","ㄓㄠˊ","著急"],[6,"忙","ㄇㄤˊ","很忙"],[6,"閒","ㄒㄧㄢˊ","空閒"],[6,"安","ㄢ","安心"],[6,"靜","ㄐㄧㄥˋ","安靜"],[6,"鬧","ㄋㄠˋ","熱鬧"],[6,"勇","ㄩㄥˇ","勇敢"],[6,"敢","ㄍㄢˇ","勇敢"],[6,"誠","ㄔㄥˊ","誠實"],[6,"實","ㄕˊ","誠實"],[6,"禮","ㄌㄧˇ","禮貌"],[6,"貌","ㄇㄠˋ","禮貌"],[6,"客","ㄎㄜˋ","客人"],[6,"友","ㄧㄡˇ","朋友"],[6,"朋","ㄆㄥˊ","朋友"],[6,"鄰","ㄌㄧㄣˊ","鄰居"],[6,"居","ㄐㄩ","鄰居"],[6,"幫","ㄅㄤ","幫忙"],[6,"謝","ㄒㄧㄝˋ","謝謝"],[6,"歉","ㄑㄧㄢˋ","道歉"],[6,"讓","ㄖㄤˋ","禮讓"],[6,"隊","ㄉㄨㄟˋ","排隊"],[6,"輪","ㄌㄨㄣˊ","輪流"],[6,"遲","ㄔˊ","遲到"],[6,"到","ㄉㄠˋ","遲到"],[6,"趕","ㄍㄢˇ","趕快"],[6,"掃","ㄙㄠˇ","掃地"],[6,"拖","ㄊㄨㄛ","拖地"],[6,"擦","ㄘㄚ","擦桌子"],[6,"晾","ㄌㄧㄤˋ","晾衣服"],[6,"疊","ㄉㄧㄝˊ","疊衣服"],[6,"收","ㄕㄡ","收拾"],[6,"拾","ㄕˊ","拾起"],[6,"掛","ㄍㄨㄚˋ","掛畫"],[6,"鋪","ㄆㄨ","鋪床"],[6,"澆","ㄐㄧㄠ","澆花"],[6,"高","ㄍㄠ","高大"],[7,"候","ㄏㄡˋ","氣候"],[7,"溫","ㄨㄣ","溫度"],[7,"度","ㄉㄨˋ","溫度"],[7,"溼","ㄕ","潮溼"],[7,"潮","ㄔㄠˊ","潮溼"],[7,"乾","ㄍㄢ","乾燥"],[7,"燥","ㄗㄠˋ","乾燥"],[7,"霧","ㄨˋ","大霧"],[7,"霜","ㄕㄨㄤ","下霜"],[7,"露","ㄌㄨˋ","露水"],[7,"冰","ㄅㄧㄥ","冰塊"],[7,"塊","ㄎㄨㄞˋ","冰塊"],[7,"震","ㄓㄣˋ","地震"],[7,"地","ㄉㄧˋ","地震"],[7,"颱","ㄊㄞˊ","颱風"],[7,"雷","ㄌㄟˊ","打雷"],[7,"閃","ㄕㄢˇ","閃電"],[7,"植","ㄓˊ","植物"],[7,"莖","ㄐㄧㄥ","莖葉"],[7,"蕊","ㄖㄨㄟˇ","花蕊"],[7,"瓣","ㄅㄢˋ","花瓣"],[7,"芽","ㄧㄚˊ","發芽"],[7,"苗","ㄇㄧㄠˊ","樹苗"],[7,"枝","ㄓ","樹枝"],[7,"幹","ㄍㄢˋ","樹幹"],[7,"皮","ㄆㄧˊ","樹皮"],[7,"泥","ㄋㄧˊ","泥土"],[7,"土","ㄊㄨˇ","泥土"],[7,"氧","ㄧㄤˇ","氧氣"],[7,"炭","ㄊㄢˋ","木炭"],[7,"燃","ㄖㄢˊ","燃燒"],[7,"燒","ㄕㄠ","燃燒"],[7,"煙","ㄧㄢ","煙火"],[7,"灰","ㄏㄨㄟ","灰塵"],[7,"塵","ㄔㄣˊ","灰塵"],[7,"磁","ㄘˊ","磁鐵"],[7,"鐵","ㄊㄧㄝˇ","磁鐵"],[7,"銅","ㄊㄨㄥˊ","銅錢"],[7,"銀","ㄧㄣˊ","銀色"],[7,"金","ㄐㄧㄣ","金色"],[7,"鑽","ㄗㄨㄢˋ","鑽石"],[7,"寶","ㄅㄠˇ","寶石"],[7,"玉","ㄩˋ","玉石"],[7,"珍","ㄓㄣ","珍珠"],[7,"珠","ㄓㄨ","珍珠"],[7,"鏡","ㄐㄧㄥˋ","眼鏡"],[7,"傘","ㄙㄢˇ","雨傘"],[7,"扇","ㄕㄢˋ","扇子"],[7,"鑰","ㄧㄠˋ","鑰匙"],[7,"匙","ㄔˊ","湯匙"],[7,"鎖","ㄙㄨㄛˇ","鎖門"],[7,"針","ㄓㄣ","指針"],[7,"盤","ㄆㄢˊ","盤子"],[7,"碗","ㄨㄢˇ","碗筷"],[7,"筷","ㄎㄨㄞˋ","筷子"],[7,"叉","ㄔㄚ","叉子"],[7,"刀","ㄉㄠ","刀子"],[7,"剪","ㄐㄧㄢˇ","剪刀"],[7,"直","ㄓˊ","直尺"],[7,"尺","ㄔˇ","直尺"],[7,"袋","ㄉㄞˋ","袋子"],[7,"盒","ㄏㄜˊ","盒子"],[7,"罐","ㄍㄨㄢˋ","罐子"],[7,"桶","ㄊㄨㄥˇ","水桶"],[7,"繩","ㄕㄥˊ","繩子"],[7,"線","ㄒㄧㄢˋ","毛線"],[7,"膠","ㄐㄧㄠ","膠水"],[7,"貼","ㄊㄧㄝ","貼紙"],[7,"釘","ㄉㄧㄥ","釘子"],[7,"棍","ㄍㄨㄣˋ","棍子"],[8,"獵","ㄌㄧㄝˋ","獵人"],[8,"夫","ㄈㄨ","農夫"],[8,"漁","ㄩˊ","漁夫"],[8,"牧","ㄇㄨˋ","牧場"],[8,"工","ㄍㄨㄥ","工人"],[8,"匠","ㄐㄧㄤˋ","木匠"],[8,"商","ㄕㄤ","商人"],[8,"廚","ㄔㄨˊ","廚師"],[8,"警","ㄐㄧㄥˇ","警察"],[8,"察","ㄔㄚˊ","警察"],[8,"消","ㄒㄧㄠ","消防員"],[8,"防","ㄈㄤˊ","消防"],[8,"員","ㄩㄢˊ","消防員"],[8,"護","ㄏㄨˋ","護士"],[8,"士","ㄕˋ","護士"],[8,"司","ㄙ","司機"],[8,"機","ㄐㄧ","司機"],[8,"駕","ㄐㄧㄚˋ","駕駛"],[8,"駛","ㄕˇ","駕駛"],[8,"郵","ㄧㄡˊ","郵局"],[8,"局","ㄐㄩˊ","郵局"],[8,"行","ㄏㄤˊ","銀行"],[8,"律","ㄌㄩˋ","律師"],[8,"法","ㄈㄚˇ","法律"],[8,"官","ㄍㄨㄢ","法官"],[8,"兵","ㄅㄧㄥ","士兵"],[8,"軍","ㄐㄩㄣ","軍人"],[8,"政","ㄓㄥˋ","政府"],[8,"府","ㄈㄨˇ","政府"],[8,"總","ㄗㄨㄥˇ","總統"],[8,"統","ㄊㄨㄥˇ","總統"],[8,"選","ㄒㄩㄢˇ","選舉"],[8,"舉","ㄐㄩˇ","選舉"],[8,"投","ㄊㄡˊ","投票"],[8,"票","ㄆㄧㄠˋ","投票"],[8,"民","ㄇㄧㄣˊ","人民"],[8,"族","ㄗㄨˊ","民族"],[8,"報","ㄅㄠˋ","報紙"],[8,"新","ㄒㄧㄣ","新聞"],[8,"聞","ㄨㄣˊ","新聞"],[8,"視","ㄕˋ","電視"],[8,"影","ㄧㄥˇ","電影"],[8,"演","ㄧㄢˇ","表演"],[8,"表","ㄅㄧㄠˇ","表演"],[8,"藝","ㄧˋ","藝術"],[8,"歷","ㄌㄧˋ","歷史"],[8,"史","ㄕˇ","歷史"],[8,"古","ㄍㄨˇ","古代"],[8,"代","ㄉㄞˋ","古代"],[8,"朝","ㄔㄠˊ","朝代"],[8,"皇","ㄏㄨㄤˊ","皇帝"],[8,"帝","ㄉㄧˋ","皇帝"],[8,"王","ㄨㄤˊ","國王"],[8,"后","ㄏㄡˋ","皇后"],[8,"將","ㄐㄧㄤˋ","將軍"],[8,"戰","ㄓㄢˋ","戰爭"],[8,"爭","ㄓㄣ","戰爭"],[8,"和","ㄏㄜˊ","和平"],[8,"平","ㄆㄧㄥˊ","和平"],[8,"團","ㄊㄨㄢˊ","團體"],[8,"領","ㄌㄧㄥˇ","領導"],[8,"都","ㄉㄨ","都市"],[8,"省","ㄕㄥˇ","省錢"],[8,"區","ㄑㄩ","市區"],[8,"域","ㄩˋ","區域"],[8,"里","ㄌㄧˇ","里長"],[8,"巷","ㄒㄧㄤˋ","巷弄"],[8,"弄","ㄋㄨㄥˋ","巷弄"],[8,"廳","ㄊㄧㄥ","客廳"],[8,"院","ㄩㄢˋ","法院"],[9,"識","ㄕˋ","知識"],[9,"知","ㄓ","知識"],[9,"慧","ㄏㄨㄟˋ","智慧"],[9,"智","ㄓˋ","智慧"],[9,"聰","ㄘㄨㄥ","聰明"],[9,"技","ㄐㄧˋ","科技"],[9,"科","ㄎㄜ","科技"],[9,"發","ㄈㄚ","發明"],[9,"創","ㄔㄨㄤˋ","創造"],[9,"造","ㄗㄠˋ","創造"],[9,"設","ㄕㄜˋ","設計"],[9,"計","ㄐㄧˋ","設計"],[9,"研","ㄧㄢˊ","研究"],[9,"究","ㄐㄧㄡˋ","研究"],[9,"驗","ㄧㄢˋ","實驗"],[9,"觀","ㄍㄨㄢ","觀察"],[9,"測","ㄘㄜˋ","測量"],[9,"量","ㄌㄧㄤˋ","力量"],[9,"結","ㄐㄧㄝˊ","結果"],[9,"論","ㄌㄨㄣˋ","討論"],[9,"討","ㄊㄠˇ","討論"],[9,"議","ㄧˋ","建議"],[9,"建","ㄐㄧㄢˋ","建議"],[9,"決","ㄐㄩㄝˊ","決定"],[9,"定","ㄉㄧㄥˋ","決定"],[9,"劃","ㄏㄨㄚˋ","規劃"],[9,"標","ㄅㄧㄠ","目標"],[9,"準","ㄓㄨㄣˇ","準備"],[9,"備","ㄅㄟˋ","準備"],[9,"複","ㄈㄨˋ","複習"],[9,"預","ㄩˋ","預習"],[9,"環","ㄏㄨㄢˊ","環境"],[9,"境","ㄐㄧㄥˋ","環境"],[9,"保","ㄅㄠˇ","保護"],[9,"源","ㄩㄢˊ","資源"],[9,"資","ㄗ","資源"],[9,"料","ㄌㄧㄠˋ","資料"],[9,"訊","ㄒㄩㄣˋ","資訊"],[9,"網","ㄨㄤˇ","網路"],[9,"腦","ㄋㄠˇ","電腦"],[9,"幕","ㄇㄨˋ","螢幕"],[9,"螢","ㄧㄥˊ","螢幕"],[9,"鍵","ㄐㄧㄢˋ","鍵盤"],[9,"滑","ㄏㄨㄚˊ","滑鼠"],[9,"鼠","ㄕㄨˇ","滑鼠"],[9,"印","ㄧㄣˋ","列印"],[9,"列","ㄌㄧㄝˋ","列印"],[9,"檔","ㄉㄤˋ","檔案"],[9,"案","ㄢˋ","檔案"],[9,"傳","ㄔㄨㄢˊ","傳送"],[9,"送","ㄙㄨㄥˋ","傳送"],[9,"簡","ㄐㄧㄢˇ","簡單"],[9,"單","ㄉㄢ","簡單"],[9,"雜","ㄗㄚˊ","複雜"],[9,"搜","ㄙㄡ","搜尋"],[9,"尋","ㄒㄩㄣˊ","搜尋"],[9,"入","ㄖㄨˋ","輸入"],[9,"載","ㄗㄞˋ","下載"],[9,"錄","ㄌㄨˋ","錄音"],[9,"播","ㄅㄛˋ","播放"],[9,"號","ㄏㄠˋ","號碼"],[9,"碼","ㄇㄚˇ","號碼"],[9,"件","ㄐㄧㄢˋ","郵件"],[9,"附","ㄈㄨˋ","附近"],[9,"連","ㄌㄧㄢˊ","連接"],[9,"接","ㄐㄧㄝ","連接"],[9,"密","ㄇㄧˋ","密碼"],[9,"帳","ㄓㄤˋ","帳號"],[9,"登","ㄉㄥ","登入"],[9,"退","ㄊㄨㄟˋ","退出"],[10,"責","ㄗㄜˊ","責任"],[10,"任","ㄖㄣˋ","責任"],[10,"務","ㄨˋ","任務"],[10,"義","ㄧˋ","義務"],[10,"權","ㄑㄩㄢˊ","權利"],[10,"利","ㄌㄧˋ","權利"],[10,"規","ㄍㄨㄟ","規則"],[10,"則","ㄗㄜˊ","規則"],[10,"守","ㄕㄡˇ","遵守"],[10,"遵","ㄗㄨㄣ","遵守"],[10,"序","ㄒㄩˋ","秩序"],[10,"秩","ㄓˋ","秩序"],[10,"德","ㄉㄜˊ","道德"],[10,"道","ㄉㄠˋ","道德"],[10,"品","ㄆㄧㄣˇ","品德"],[10,"質","ㄓˊ","品質"],[10,"善","ㄕㄢˋ","善良"],[10,"良","ㄌㄧㄤˊ","善良"],[10,"惡","ㄜˋ","邪惡"],[10,"邪","ㄒㄧㄝˊ","邪惡"],[10,"寬","ㄎㄨㄢ","寬容"],[10,"容","ㄖㄨㄥˊ","寬容"],[10,"忍","ㄖㄣˇ","忍耐"],[10,"耐","ㄋㄞˋ","忍耐"],[10,"謙","ㄑㄧㄢ","謙虛"],[10,"虛","ㄒㄩ","謙虛"],[10,"傲","ㄠˋ","驕傲"],[10,"驕","ㄐㄧㄠ","驕傲"],[10,"信","ㄒㄧㄣˋ","信心"],[10,"望","ㄨㄤˋ","希望"],[10,"希","ㄒㄧ","希望"],[10,"夢","ㄇㄥˋ","夢想"],[10,"願","ㄩㄢˋ","願望"],[10,"努","ㄋㄨˇ","努力"],[10,"力","ㄌㄧˋ","努力"],[10,"堅","ㄐㄧㄢ","堅持"],[10,"持","ㄔˊ","堅持"],[10,"敗","ㄅㄞˋ","失敗"],[10,"失","ㄕ","失敗"],[10,"勝","ㄕㄥˋ","勝利"],[10,"功","ㄍㄨㄥ","成功"],[10,"成","ㄔㄥˊ","成功"],[10,"績","ㄐㄧ","成績"],[10,"效","ㄒㄧㄠˋ","效果"],[10,"壓","ㄧㄚ","壓力"],[10,"鬆","ㄙㄨㄥ","放鬆"],[10,"舒","ㄕㄨ","舒服"],[10,"適","ㄕˋ","舒適"],[10,"慮","ㄌㄩˋ","焦慮"],[10,"焦","ㄐㄧㄠ","焦慮"],[10,"憂","ㄧㄡ","憂愁"],[10,"愁","ㄔㄡˊ","憂愁"],[10,"孤","ㄍㄨ","孤單"],[10,"寂","ㄐㄧˊ","寂寞"],[10,"寞","ㄇㄛˋ","寂寞"],[10,"憐","ㄌㄧㄢˊ","可憐"],[10,"羞","ㄒㄧㄡ","羞愧"],[10,"愧","ㄎㄨㄟˋ","羞愧"],[10,"羨","ㄒㄧㄢˋ","羨慕"],[10,"慕","ㄇㄨˋ","羨慕"],[10,"嫉","ㄐㄧˊ","嫉妒"],[10,"妒","ㄉㄨˋ","嫉妒"],[10,"怒","ㄋㄨˋ","憤怒"],[10,"憤","ㄈㄣˋ","憤怒"],[10,"悲","ㄅㄟ","悲傷"],[10,"傷","ㄕㄤ","悲傷"],[10,"悅","ㄩㄝˋ","喜悅"],[10,"慰","ㄨㄟˋ","安慰"],[10,"鼓","ㄍㄨˇ","鼓勵"],[10,"勵","ㄌㄧˋ","鼓勵"],[11,"際","ㄐㄧˋ","國際"],[11,"貿","ㄇㄠˋ","貿易"],[11,"易","ㄧˋ","貿易"],[11,"經","ㄐㄧㄥ","經濟"],[11,"濟","ㄐㄧˋ","經濟"],[11,"產","ㄔㄢˇ","產品"],[11,"業","ㄧㄝˋ","工業"],[11,"輸","ㄕㄨ","輸贏"],[11,"贏","ㄧㄥˊ","輸贏"],[11,"競","ㄐㄧㄥˋ","競爭"],[11,"賽","ㄙㄞˋ","比賽"],[11,"比","ㄅㄧˇ","比賽"],[11,"較","ㄐㄧㄠˋ","比較"],[11,"冠","ㄍㄨㄢˋ","冠軍"],[11,"獎","ㄐㄧㄤˇ","獎品"],[11,"盃","ㄅㄟ","獎盃"],[11,"牌","ㄆㄞˊ","金牌"],[11,"榮","ㄖㄨㄥˊ","榮譽"],[11,"譽","ㄩˋ","榮譽"],[11,"畢","ㄅㄧˋ","畢業"],[11,"慶","ㄑㄧㄥˋ","慶祝"],[11,"祝","ㄓㄨˋ","慶祝"],[11,"賀","ㄏㄜˋ","祝賀"],[11,"宴","ㄧㄢˋ","宴會"],[11,"邀","ㄧㄠ","邀請"],[11,"請","ㄑㄧㄥˇ","邀請"],[11,"訪","ㄈㄤˇ","訪問"],[11,"旅","ㄌㄩˇ","旅行"],[11,"遊","ㄧㄡˊ","旅遊"],[11,"導","ㄉㄠˇ","導遊"],[11,"覽","ㄌㄢˇ","展覽"],[11,"展","ㄓㄢˇ","展覽"],[11,"跡","ㄐㄧ","足跡"],[11,"遺","ㄧˊ","遺跡"],[11,"探","ㄊㄢˋ","探險"],[11,"險","ㄒㄧㄢˇ","探險"],[11,"索","ㄙㄨㄛˇ","探索"],[11,"宇","ㄩˇ","宇宙"],[11,"宙","ㄓㄡˋ","宇宙"],[11,"航","ㄏㄤˊ","航空"],[11,"空","ㄎㄨㄥ","太空"],[11,"衛","ㄨㄟˋ","衛星"],[11,"軌","ㄍㄨㄟˇ","軌道"],[11,"未","ㄨㄟˋ","未來"],[11,"世","ㄕˋ","世界"],[11,"界","ㄐㄧㄝˋ","世界"],[11,"紀","ㄐㄧˋ","世紀"],[11,"全","ㄑㄩㄢˊ","全球"],[11,"化","ㄏㄨㄚˋ","文化"],[11,"洋","ㄧㄤˊ","海洋"],[11,"洲","ㄓㄡ","亞洲"],[11,"亞","ㄧㄚˋ","亞洲"],[11,"歐","ㄡ","歐洲"],[11,"非","ㄈㄟ","非洲"],[11,"極","ㄐㄧˊ","南極"],[11,"礦","ㄎㄨㄤˋ","礦產"],[11,"油","ㄧㄡˊ","石油"],[11,"煤","ㄇㄟˊ","煤礦"],[11,"塑","ㄙㄨˋ","塑膠"],[11,"圾","ㄐㄧ","垃圾"],[11,"垃","ㄌㄜˋ","垃圾"],[11,"類","ㄌㄟˋ","分類"],[11,"惜","ㄒㄧ","珍惜"],[11,"減","ㄐㄧㄢˇ","減少"],[11,"能","ㄋㄥˊ","節能"],[11,"汙","ㄨ","汙染"],[11,"染","ㄖㄢˇ","汙染"],[11,"毀","ㄏㄨㄟˇ","毀壞"],[11,"壞","ㄏㄨㄞˋ","毀壞"],[11,"多","ㄉㄨㄛ","很多"]];
+"use strict";
+/* ================= data ================= */
+var LEVELS = ["一年級","一年級進階","二年級","二年級進階","三年級","三年級進階","四年級","四年級進階","五年級","五年級進階","六年級"];
+/* 第 16 版起，練習單位從「單字」改成「詞語」：DATA 原本是 770 個字、
+   每個字配一個詞語；這裡把詞語去重後變成練習清單（共 605 個詞），
+   詞語的程度 = 它第一次出現時那個字的程度。單字只留在 CHAR_ZY 裡，
+   專門用來查每個字的注音，不再是練習單位。 */
+var CHAR_ZY = {};
+DATA.forEach(function(r){ CHAR_ZY[r[1]] = r[2]; });
+var ITEMS = []; var BY = {};
+DATA.forEach(function(r){
+  if(BY[r[3]]) return;
+  var it = {lv:r[0], word:r[3]};
+  ITEMS.push(it); BY[it.word] = it;
+});
+/* 詞語注音：不在 770 字清單裡的字（詞語裡出現的）用這張表補讀音 */
+var WORD_ZY_EXTRA = {"個":"ㄍㄜˋ","出":"ㄔㄨ","亮":"ㄌㄧㄤˋ","雙":"ㄕㄨㄤ","朵":"ㄉㄨㄛˇ","孩":"ㄏㄞˊ","趣":"ㄑㄩˋ","步":"ㄅㄨˋ","鉛":"ㄑㄧㄢ","髮":"ㄈㄚˇ","睛":"ㄐㄧㄥ","齒":"ㄔˇ","青":"ㄑㄧㄥ","顏":"ㄧㄢˊ","形":"ㄒㄧㄥˊ","頸":"ㄐㄧㄥˇ","很":"ㄏㄣˇ","耍":"ㄕㄨㄚˇ","微":"ㄨㄟˊ","零":"ㄌㄧㄥˊ","用":"ㄩㄥˋ","面":"ㄇㄧㄢˋ","蜜":"ㄇㄧˋ","誤":"ㄨˋ","得":"ㄉㄜ˙","幾":"ㄐㄧˇ","打":"ㄉㄚˇ","電":"ㄉㄧㄢˋ","指":"ㄓˇ","少":"ㄕㄠˇ"};
+/* 多音字在特定詞語裡的讀音和單字教的不同，以詞語為準 */
+var WORD_ZY_FIX = {"班長":{"長":"ㄓㄤˇ"},"音樂":{"樂":"ㄩㄝˋ"},"空閒":{"空":"ㄎㄨㄥˋ"},"測量":{"量":"ㄌㄧㄤˊ"}};
+function charZyInWord(word, c){
+  var f = WORD_ZY_FIX[word];
+  if(f && f[c]) return f[c];
+  if(CHAR_ZY[c]) return CHAR_ZY[c];
+  return WORD_ZY_EXTRA[c] || "";
+}
+var TOTAL = ITEMS.length;
+var NEXT_DAYS = {0:2, 1:4, 2:7, 3:14}; /* pass at stage s -> due in N days; pass at stage 4 -> mastered */
+
+/* ================= state ================= */
+/* 第 16 版練習單位改成詞語，進度改以詞語為 key，所以換新的儲存 key；
+   舊版以單字記的進度不會被誤讀，詞語進度從這版重新累積。 */
+var KEY = "renziWordV1";
+var state = loadState();
+function loadState(){
+  try{ var s = JSON.parse(localStorage.getItem(KEY)); if(s && s.words && s.settings) return s; }catch(e){}
+  return { settings:{dailyNew:15}, words:{}, day:{date:"", newCount:0, extraQuota:0}, log:{} };
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+function pad(n){ return (n<10?"0":"")+n; }
+function todayStr(d){ d=d||new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function addDays(str, n){ var p=str.split("-"); var d=new Date(+p[0], +p[1]-1, +p[2]); d.setDate(d.getDate()+n); return todayStr(d); }
+function ensureDay(){
+  var t = todayStr();
+  if(state.day.date !== t){ state.day = {date:t, newCount:0, extraQuota:0}; }
+  return t;
+}
+function logToday(){
+  var t = ensureDay();
+  if(!state.log[t]) state.log[t] = {nw:[], rv:{}, ms:[], quiz:null};
+  return state.log[t];
+}
+function counts(){
+  var c = {mastered:0, learning:0, known:0, unseen:0};
+  ITEMS.forEach(function(it){
+    var s = state.words[it.word];
+    if(!s) c.unseen++; else c[s.st==="mastered"?"mastered":(s.st==="known"?"known":"learning")]++;
+  });
+  return c;
+}
+function dueList(){
+  var t = todayStr();
+  return ITEMS.filter(function(it){
+    var s = state.words[it.word];
+    return s && s.st==="learning" && s.due && s.due <= t;
+  });
+}
+function newRemaining(){
+  ensureDay();
+  /* extraQuota 是「提前學下一批」自願加的額度：每按一次多一批，
+     只影響今天能學的新詞總量，隔天自動歸零，不動複習排程 */
+  var left = state.settings.dailyNew + (state.day.extraQuota || 0) - state.day.newCount;
+  var unseen = 0;
+  for(var i=0;i<ITEMS.length;i++){ if(!state.words[ITEMS[i].word]) unseen++; }
+  /* 剩下的詞比一批還少時，以剩下的詞為準，才不會卡住小考資格 */
+  return Math.max(0, Math.min(left, unseen));
+}
+function newQueue(){
+  var n = newRemaining(); var out=[];
+  for(var i=0;i<ITEMS.length && out.length<n;i++){
+    if(!state.words[ITEMS[i].word]) out.push(ITEMS[i]);
+  }
+  return out;
+}
+
+/* ================= speech out (TTS) ================= */
+function pickVoice(){
+  try{
+    var vs = speechSynthesis.getVoices();
+    var v = vs.filter(function(x){return /^zh[-_]TW/i.test(x.lang);})[0]
+        || vs.filter(function(x){return /^zh/i.test(x.lang);})[0];
+    return v || null;
+  }catch(e){ return null; }
+}
+if("speechSynthesis" in window){ speechSynthesis.onvoiceschanged = function(){}; pickVoice(); }
+function speak(text, rate, done){
+  if(!("speechSynthesis" in window)){ if(done) done(); return; }
+  try{
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = "zh-TW"; u.rate = rate || 0.8;
+    var v = pickVoice(); if(v) u.voice = v;
+    if(done){ u.onend = done; u.onerror = done; }
+    speechSynthesis.speak(u);
+  }catch(e){ if(done) done(); }
+}
+/* listen button: speak the word slowly — the word is the whole lesson now,
+   there is no separate single char to read first */
+function speakWord(item){
+  speak(item.word, 0.65);
+}
+
+/* ================= speech in (recognition) ================= */
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+var SR_OK = !!SR;
+function cleanText(t){ return (t||"").replace(/[\s，。、！？·,.!?]/g,""); }
+/* Listen once. cb({pass, heard, text, err}):
+   - heard=true means the recognizer actually returned words; pass says whether
+     they matched. Everywhere (learn/review cards and the quiz alike) she has to
+     read the WHOLE word aloud — that is the answer; there is no single-char
+     version of it anymore. (An answer that contains the whole word passes,
+     extra words around it are fine.)
+   - heard=false means nothing usable came back (no speech, mic blocked, error);
+     callers treat that as "didn't hear you, try again", never as a wrong answer. */
+function listenForWord(item, cb, onStart, opts){
+  opts = opts || {};
+  if(!SR_OK){ cb({pass:false, heard:false, text:"", err:"no-sr"}); return null; }
+  var rec;
+  try{ rec = new SR(); }catch(e){ cb({pass:false, heard:false, text:"", err:"no-sr"}); return null; }
+  rec.lang = "zh-TW"; rec.interimResults = false; rec.maxAlternatives = 5;
+  var finished = false;
+  function finish(r){ if(!finished){ finished=true; cb(r); } }
+  rec.onresult = function(ev){
+    var texts = [];
+    for(var i=0;i<ev.results.length;i++)
+      for(var j=0;j<ev.results[i].length;j++) texts.push(cleanText(ev.results[i][j].transcript));
+    var joined = texts.join(" ");
+    var pass = texts.some(function(t){
+      return t.indexOf(item.word) >= 0;
+    });
+    finish({pass:pass, heard:true, text:joined, err:""});
+  };
+  rec.onerror = function(ev){ finish({pass:false, heard:false, text:"", err:(ev && ev.error) || "error"}); };
+  rec.onend = function(){ setTimeout(function(){ finish({pass:false, heard:false, text:"", err:"ended"}); }, 60); };
+  try{ rec.start(); if(onStart) onStart(); }catch(e){ finish({pass:false, heard:false, text:"", err:"start"}); }
+  return rec;
+}
+/* fallback quiz: detect that she actually made a sound */
+function detectVoice(ms, cb){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ cb(false); return; }
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC){ stream.getTracks().forEach(function(t){t.stop();}); cb(false); return; }
+    var ctx = new AC(), src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser();
+    an.fftSize = 512; src.connect(an);
+    var buf = new Uint8Array(an.frequencyBinCount), loudMs = 0, last = Date.now(), done=false;
+    var iv = setInterval(function(){
+      an.getByteFrequencyData(buf);
+      var sum=0; for(var i=0;i<buf.length;i++) sum+=buf[i];
+      var avg = sum/buf.length, now = Date.now();
+      if(avg > 32) loudMs += (now-last); last = now;
+      if(loudMs > 350 && !done){ done=true; cleanup(); cb(true); }
+    }, 80);
+    setTimeout(function(){ if(!done){ done=true; cleanup(); cb(false); } }, ms);
+    function cleanup(){ clearInterval(iv); stream.getTracks().forEach(function(t){t.stop();}); try{ctx.close();}catch(e){} }
+  }).catch(function(){ cb(false); });
+}
+
+/* ================= zhuyin rendering (textbook style) =================
+   Vertical column; tone mark at upper-right of the LAST symbol;
+   light-tone dot above the FIRST symbol. */
+function zyHTML(zy, extraCls){
+  var tone = "";
+  var last = zy.charAt(zy.length-1);
+  if("ˊˇˋ˙".indexOf(last) >= 0){ tone = last; zy = zy.slice(0,-1); }
+  var syms = zy.split("");
+  var html = '<span class="zy'+(extraCls ? " "+extraCls : "")+'" aria-label="注音">';
+  syms.forEach(function(s, i){
+    var cls = "zy-s", extra = "";
+    if(tone && tone !== "˙" && i === syms.length-1){ cls += " tone"; extra = ' data-t="'+tone+'"'; }
+    if(tone === "˙" && i === 0){ cls += " light"; }
+    html += '<span class="'+cls+'"'+extra+'>'+s+'</span>';
+  });
+  return html + "</span>";
+}
+/* the word as per-char units: each char with its zhuyin in a vertical column
+   at the char's right side (textbook layout). The word itself is the lesson —
+   no single char is singled out or highlighted. */
+function wordUnitsHTML(item, style){
+  var w = item.word;
+  var units = w.split("").map(function(c){
+    var z = charZyInWord(w, c);
+    return '<span class="wu"><span class="wc">'+c+'</span>'+(z ? zyHTML(z, "mini") : "")+"</span>";
+  }).join("");
+  return '<div class="word-line word-units"'+(style ? ' style="'+style+'"' : "")+">"+units+"</div>";
+}
+/* the same per-char zhuyin units without the block wrapper, for places that
+   render the word inside a button (the review pick options) — practice
+   screens always show the word WITH zhuyin, everywhere */
+function wordUnitsSpanHTML(item){
+  var w = item.word;
+  return w.split("").map(function(c){
+    var z = charZyInWord(w, c);
+    return '<span class="wu"><span class="wc">'+c+'</span>'+(z ? zyHTML(z, "mini") : "")+"</span>";
+  }).join("");
+}
+/* learning card: the whole word, big, with zhuyin — no separate single-char
+   display anywhere on the card */
+function cardHTML(item){
+  return '<div class="card">'+
+    wordUnitsHTML(item, "font-size:clamp(52px,17vw,88px);")+
+    '<div class="word-hint">看好這個詞語，聽一次發音，再自己唸唸看</div>'+
+    '<div class="praise" data-praise></div>'+
+    '<div class="card-btns">'+
+      '<button class="btn listen" data-act="listen">🔊 聽發音</button>'+
+      '<button class="btn mic" data-act="mic">'+(SR_OK ? "🎤 我唸唸看" : "🎤 跟著唸唸看")+"</button>"+
+    "</div>"+
+    '<div class="self-btns" data-self><button class="btn" data-act="self-pass">我唸對了</button><button class="btn ghost" data-act="self-fail">還不熟</button></div>'+
+  "</div>";
+}
+
+/* ================= views ================= */
+var views = ["home","session","list","settings"];
+function show(name){
+  views.forEach(function(v){ document.getElementById("view-"+v).classList.toggle("on", v===name); });
+  window.scrollTo(0,0);
+}
+var toastTimer = null;
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove("on"); }, 2600);
+}
+function renderHome(){
+  ensureDay();
+  var c = counts();
+  document.getElementById("st-mastered").textContent = c.mastered;
+  document.getElementById("st-learning").textContent = c.learning;
+  document.getElementById("st-known").textContent = c.known;
+  document.getElementById("st-unseen").textContent = c.unseen;
+  document.getElementById("st-bar").style.width = ((c.mastered+c.known)/TOTAL*100) + "%";
+  var starEl = document.getElementById("st-stars");
+  if(starEl){
+    var filled = Math.round((c.mastered+c.known)/TOTAL*10), sh = "";
+    for(var si=0; si<10; si++) sh += '<span class="'+(si<filled?"on":"")+'">★</span>';
+    starEl.innerHTML = sh;
+  }
+  var nr = newRemaining(), due = dueList().length;
+  var bLearn = document.getElementById("btn-start-learn");
+  var bRev = document.getElementById("btn-start-review");
+  var nwToday = logToday().nw.length; /* 今天已學的新詞：學完後還能再點進去複習一次 */
+  if(nr > 0){
+    document.getElementById("new-sub").textContent = "今天還可以學 "+nr+" 個新詞";
+    bLearn.textContent = "開始學";
+    bLearn.disabled = c.unseen===0;
+  } else if(nwToday > 0){
+    document.getElementById("new-sub").textContent = "今天的新詞學完了，可以再看一次";
+    bLearn.textContent = "再看一次";
+    bLearn.disabled = false;
+  } else {
+    document.getElementById("new-sub").textContent = "今天的新詞學完了";
+    bLearn.textContent = "開始學";
+    bLearn.disabled = true;
+  }
+  document.getElementById("rev-sub").textContent = due>0 ? ("有 "+due+" 個詞要複習") : "今天沒有要複習的詞";
+  bRev.disabled = due===0;
+  var q = quizState();
+  var bQuiz = document.getElementById("btn-start-quiz");
+  var qSub = document.getElementById("quiz-sub");
+  if(q.done){ qSub.textContent = "今天的小考考完了：答對 "+q.score+"／"+q.total+" 題"; bQuiz.disabled = true; bQuiz.textContent = "考完了"; }
+  else if(q.eligible){ qSub.textContent = "來小考：唸對的詞就算學會了"; bQuiz.disabled = false; bQuiz.textContent = "開始小考"; }
+  else { qSub.textContent = "先把今天的新詞和複習做完，就能小考"; bQuiz.disabled = true; bQuiz.textContent = "開始小考"; }
+  /* 提前學入口：今天的新詞學完、複習做完、而且還有沒學的詞就出現，
+     不用先考小考，完全自願 */
+  var advRow = document.getElementById("advance-row");
+  if(advRow){
+    var showAdv = nr === 0 && due === 0 && c.unseen > 0;
+    advRow.style.display = showAdv ? "" : "none";
+    if(showAdv) document.getElementById("advance-sub").textContent = "提前學下一批 " + Math.min(state.settings.dailyNew, c.unseen) + " 個新詞（本來是明天學的）";
+  }
+  document.getElementById("today-done").style.display = (nr===0 && due===0 && (c.learning+c.mastered+c.known)>0) ? "block" : "none";
+  show("home");
+}
+
+/* ================= scheduling ================= */
+/* 標記為「已學會」：不再排複習，並記進今天新學會的清單（報告會列出來）。
+   本來就會的詞維持原分類；已經是已學會的詞不重複記進今天的清單。 */
+function markMastered(w){
+  var s = state.words[w]; if(!s || s.st === "known") return;
+  if(s.st !== "mastered"){
+    s.st = "mastered";
+    var lg = logToday();
+    if(lg.ms.indexOf(w) < 0) lg.ms.push(w);
+  }
+  s.due = null;
+  save();
+}
+function schedulePass(w){
+  var s = state.words[w]; if(!s) return;
+  if(s.stage >= 4){
+    markMastered(w);
+  } else {
+    s.due = addDays(todayStr(), NEXT_DAYS[s.stage]);
+    s.stage += 1;
+  }
+  save();
+}
+function scheduleFail(w){
+  var s = state.words[w]; if(!s) return;
+  if(s.st === "mastered"){ s.st = "learning"; s.stage = 3; }
+  s.due = addDays(todayStr(), 1);
+  save();
+}
+
+/* ================= sessions ================= */
+var sess = null; /* {type:'learn'|'review'|'quiz', queue:[], i, ...} */
+/* 唸對（或答對）自動跳下一題：先留一點時間看星星和聽聲音，再自己往下走，
+   不用再按「下一個／下一題」。同一張卡只排一次；等待期間如果她先按了
+   下一個、上一個、跳過或回首頁，這個排程就作廢，不會多跳一題。
+   唸錯不走這裡，停在原題看正確唸法、自己按下一題。 */
+var AUTO_NEXT_MS = 1200;
+function autoAdvance(delay){
+  if(!sess) return;
+  var s = sess, idx = s.i, token = s._cardToken;
+  if(s._autoToken === token) return;
+  s._autoToken = token;
+  setTimeout(function(){
+    if(sess !== s || s.i !== idx || s._cardToken !== token) return;
+    if(s.type === "quiz"){
+      s.resolved = false; s.i++;
+      if(s.i >= s.queue.length) finishQuiz(); else renderQuizCard();
+    } else {
+      nextInSession();
+    }
+  }, delay || AUTO_NEXT_MS);
+}
+function praise(el, msg){
+  var p = el.querySelector("[data-praise]");
+  if(p){ p.innerHTML = '<span class="star">★</span> ' + msg; p.classList.add("on"); }
+}
+function wireCardButtons(root, item, handlers){
+  var listenBtn = root.querySelector('[data-act="listen"]');
+  var micBtn = root.querySelector('[data-act="mic"]');
+  if(listenBtn) listenBtn.addEventListener("click", function(){ speakWord(item); });
+  if(micBtn) micBtn.addEventListener("click", function(){ handlers.onMic(root, micBtn); });
+  var sp = root.querySelector('[data-act="self-pass"]');
+  var sf = root.querySelector('[data-act="self-fail"]');
+  if(sp) sp.addEventListener("click", function(){ handlers.onSelf(true); });
+  if(sf) sf.addEventListener("click", function(){ handlers.onSelf(false); });
+}
+/* reveal the self-mark buttons: the always-available backup feedback path,
+   used when the mic can't hear or after a missed attempt */
+function showSelf(root){
+  var self = root.querySelector("[data-self]");
+  if(self) self.classList.add("on");
+}
+/* mic behaviour on a learning/review card:
+   - SR available: read the whole word aloud.
+     pass -> praise, which the feedback layer turns into stars + a happy sound.
+     heard but not matching -> gentle try-again message + model pronunciation.
+     nothing heard / mic blocked -> gentle "didn't hear you" message, and the
+     self-mark buttons appear so she always gets a way to answer.
+   - no SR: play the word slowly, she repeats; then self-mark buttons appear */
+function cardMic(root, btn, item, onPass, onFail){
+  if(SR_OK){
+    btn.classList.add("listening"); btn.textContent = "🎤 聽你唸…";
+    listenForWord(item, function(r){
+      btn.classList.remove("listening"); btn.textContent = "🎤 我唸唸看";
+      if(r.pass){ praise(root, "唸對了！你好棒！"); if(onPass) onPass(); }
+      else if(r.heard){
+        praise(root, "差一點點，再試一次！先聽一次發音，再大聲唸出「" + item.word + "」這個詞語。");
+        speakWord(item);
+        showSelf(root);
+      }
+      else if(r.err === "not-allowed" || r.err === "service-not-allowed" || r.err === "audio-capture"){
+        praise(root, "沒關係，麥克風現在聽不到聲音。先聽一次發音，再自己按「我唸對了」。");
+        speakWord(item);
+        showSelf(root);
+      }
+      else {
+        praise(root, "沒有聽清楚，再大聲一點唸一次！");
+        showSelf(root);
+      }
+    });
+  } else {
+    speak(item.word, 0.7);
+    praise(root, "仔細聽，跟著唸出這個詞語：「" + item.word + "」");
+    var self = root.querySelector("[data-self]");
+    if(self) self.classList.add("on");
+    root._selfPass = onPass; root._selfFail = onFail;
+  }
+}
+function startLearn(){
+  /* 今天的新詞學完後再點進來：進複習模式，重看今天的新詞清單。
+     不重新登記詞、不加 newCount、不動複習排程，進度完全不變。 */
+  if(newRemaining() === 0){
+    var rq = logToday().nw.map(function(w){ return BY[w]; }).filter(function(it){ return !!it; });
+    if(rq.length){
+      sess = {type:"replay", queue:rq, i:0};
+      renderLearnCard();
+      return;
+    }
+  }
+  var q = newQueue();
+  if(!q.length){ toast("今天的新詞學完了"); return; }
+  var lg = logToday(), t = todayStr();
+  q.forEach(function(it){
+    state.words[it.word] = {st:"learning", stage:0, due:addDays(t,1), intro:t};
+    if(lg.nw.indexOf(it.word) < 0) lg.nw.push(it.word);
+  });
+  state.day.newCount += q.length;
+  save();
+  sess = {type:"learn", queue:q, i:0};
+  renderLearnCard();
+}
+function renderLearnCard(){
+  sess._cardToken = (sess._cardToken || 0) + 1;
+  var item = sess.queue[sess.i];
+  var replay = sess.type === "replay";
+  document.getElementById("sess-title").textContent = replay ? "複習今天的新詞" : "學新詞";
+  document.getElementById("sess-count").textContent = "第 "+(sess.i+1)+" 個／共 "+sess.queue.length+" 個";
+  var body = document.getElementById("sess-body");
+  if(replay){
+    /* 複習模式：可以從頭再看、也可以前後跳著看；不顯示「本來就會，跳過」，
+       避免動到已經記好的進度。聽發音和唸唸看照常能用，但不重算成績。 */
+    body.innerHTML = cardHTML(item) +
+      '<div class="sess-foot" style="grid-template-columns:1fr 1fr;">'+
+      '<button class="btn ghost" data-prev'+(sess.i===0 ? " disabled" : "")+">上一個</button>"+
+      '<button class="btn" data-next>'+(sess.i===sess.queue.length-1 ? "看完了" : "下一個")+"</button></div>";
+  } else {
+    body.innerHTML = cardHTML(item) +
+      '<button class="known-link" data-known>這個詞我本來就會，跳過</button>'+
+      '<div class="sess-foot"><button class="btn" data-next>'+(sess.i===sess.queue.length-1 ? "學完了" : "下一個")+"</button></div>";
+  }
+  show("session");
+  wireCardButtons(body, item, {
+    /* 唸對就自動跳下一個詞（自己按「我唸對了」也一樣），不用再按「下一個」 */
+    onMic: function(root, btn){ cardMic(root, btn, item, autoAdvance, null); },
+    onSelf: function(ok){ if(ok){ praise(body, "唸對了！你好棒！"); autoAdvance(); } }
+  });
+  if(replay){
+    var prevBtn = body.querySelector("[data-prev]");
+    if(prevBtn) prevBtn.addEventListener("click", function(){
+      if(sess && sess.i > 0){ sess.i--; renderLearnCard(); }
+    });
+  } else {
+    body.querySelector("[data-known]").addEventListener("click", function(){
+      state.words[item.word] = {st:"known", stage:0, due:null, intro:todayStr()};
+      var lg = logToday(); lg.nw = lg.nw.filter(function(w){ return w!==item.word; });
+      save(); nextInSession();
+    });
+  }
+  body.querySelector("[data-next]").addEventListener("click", nextInSession);
+}
+/* 提前學下一批：今天的新詞學完、複習做完後，自願再多學一批，
+   不用先考小考。做法是把今天的額度加大一批，之後完全走原本的學詞
+   流程：新詞照常登記（今天學、明天到期複習，排程規則和一般新詞
+   一樣），因為詞已經登記，明天的新詞會自動接著往下排，不會重複。
+   如果今天已經考過小考，前一次的小考先存進 quizRounds，學完新的一批
+   可以再考一次，考新學的那一批；還沒考的話，加學的詞會接在今天的
+   新詞清單後面，之後的小考照原本邏輯從還沒考過的新詞出題。 */
+function startAdvanceLearn(){
+  if(counts().unseen === 0){ toast("全部的詞都學完了，你好厲害！"); return; }
+  ensureDay();
+  state.day.extraQuota = (state.day.extraQuota || 0) + state.settings.dailyNew;
+  var lg = logToday();
+  if(lg.quiz){
+    if(!lg.quizRounds) lg.quizRounds = [];
+    lg.quizRounds.push(lg.quiz);
+    lg.quiz = null;
+  }
+  save();
+  startLearn();
+}
+function startReview(){
+  var q = dueList();
+  if(!q.length){ toast("今天沒有要複習的詞"); return; }
+  for(var i=q.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var tmp=q[i]; q[i]=q[j]; q[j]=tmp; }
+  sess = {type:"review", queue:q, i:0};
+  renderReviewCard();
+}
+function renderReviewCard(){
+  sess._cardToken = (sess._cardToken || 0) + 1;
+  var item = sess.queue[sess.i];
+  document.getElementById("sess-title").textContent = "複習";
+  document.getElementById("sess-count").textContent = "第 "+(sess.i+1)+" 個／共 "+sess.queue.length+" 個";
+  var body = document.getElementById("sess-body");
+  var mode = sess.i % 2 === 0 ? "read" : "pick";
+  if(mode === "read"){
+    body.innerHTML = cardHTML(item) +
+      '<div class="sess-foot"><button class="btn ghost" data-next>先跳過，明天再練</button></div>';
+    var readAnswered = false;
+    wireCardButtons(body, item, {
+      onMic: function(root, btn){
+        cardMic(root, btn, item,
+          function(){
+            if(readAnswered) return; readAnswered = true;
+            logToday().rv[item.word] = true; schedulePass(item.word); autoAdvance();
+          },
+          function(){
+            if(readAnswered) return; readAnswered = true;
+            logToday().rv[item.word] = false; scheduleFail(item.word); autoAdvance(700);
+          });
+      },
+      onSelf: function(ok){
+        if(readAnswered) return; readAnswered = true;
+        logToday().rv[item.word] = ok;
+        if(ok){ schedulePass(item.word); praise(body, "唸對了！你好棒！"); }
+        else scheduleFail(item.word);
+        autoAdvance(ok ? AUTO_NEXT_MS : 500);
+      }
+    });
+    body.querySelector("[data-next]").addEventListener("click", function(){
+      if(readAnswered) return; readAnswered = true;
+      scheduleFail(item.word); nextInSession();
+    });
+  } else {
+    /* pick mode: hear the word, then pick which word it was. The choices are
+       whole words WITH zhuyin, like every other practice screen — nothing is
+       blanked out and no single char is asked for */
+    var others = ITEMS.filter(function(o){ return o.word!==item.word && o.lv===item.lv; });
+    for(var i=others.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var tmp=others[i]; others[i]=others[j]; others[j]=tmp; }
+    var opts = [item].concat(others.slice(0,2));
+    for(var k=opts.length-1;k>0;k--){ var m=Math.floor(Math.random()*(k+1)); var t2=opts[k]; opts[k]=opts[m]; opts[m]=t2; }
+    body.innerHTML = '<div class="card">'+
+      '<p style="font-size:21px;font-weight:800;margin:0;">仔細聽，選出你聽到的詞語</p>'+
+      '<div class="praise" data-praise></div>'+
+      '<div class="card-btns" style="grid-template-columns:1fr;">'+
+        '<button class="btn listen" data-relisten>🔊 再聽一次</button>'+
+      "</div>"+
+      '<div class="options">' + opts.map(function(o){ return '<button class="opt-btn" data-opt="'+o.word+'" style="font-size:44px;">'+wordUnitsSpanHTML(o)+"</button>"; }).join("") + "</div>" +
+      '<div class="sess-foot" style="display:none;" data-nextwrap><button class="btn" data-next>下一個</button></div></div>';
+    show("session");
+    speakWord(item);
+    body.querySelector("[data-relisten]").addEventListener("click", function(){ speakWord(item); });
+    var answered = false;
+    body.querySelectorAll("[data-opt]").forEach(function(b){
+      b.addEventListener("click", function(){
+        if(answered) return; answered = true;
+        var ok = b.getAttribute("data-opt") === item.word;
+        logToday().rv[item.word] = ok;
+        if(ok){ b.classList.add("right"); praise(body, "答對了！你好棒！"); schedulePass(item.word); autoAdvance(); }
+        else {
+          b.classList.add("wrong");
+          body.querySelectorAll("[data-opt]").forEach(function(x){ if(x.getAttribute("data-opt")===item.word) x.classList.add("right"); });
+          praise(body, "你聽到的是「"+item.word+"」，明天會再複習一次。");
+          scheduleFail(item.word);
+          /* 答錯停下來看正確答案，自己按「下一個」；答對自動跳下一題 */
+          body.querySelector("[data-nextwrap]").style.display = "grid";
+        }
+      });
+    });
+    body.querySelector("[data-next]").addEventListener("click", nextInSession);
+    return;
+  }
+  show("session");
+}
+function nextInSession(){
+  if(!sess) { renderHome(); return; }
+  sess.i++;
+  if(sess.i >= sess.queue.length){ finishSession(); return; }
+  if(sess.type === "learn" || sess.type === "replay") renderLearnCard(); else renderReviewCard();
+}
+function finishSession(){
+  var was = sess ? sess.type : ""; sess = null;
+  var body = document.getElementById("sess-body");
+  document.getElementById("sess-title").textContent = "完成了";
+  document.getElementById("sess-count").textContent = "";
+  var q = quizState();
+  /* 加學入口和首頁同條件：新詞學完、複習做完、還有沒學的詞就能直接
+     學下一批，不用先考小考 */
+  var showAdv = (was==="learn" || was==="review") && newRemaining() === 0 && dueList().length === 0 && counts().unseen > 0;
+  body.innerHTML = '<div class="card complete-card"><div style="font-size:52px;">🌟</div>'+
+    '<div class="big">'+(was==="learn" ? "新詞學完了！" : (was==="replay" ? "今天的新詞又看了一次！" : "複習完了！"))+"</div>"+
+    "<p>你今天好認真，做得很好。</p></div>"+
+    '<div class="sess-foot">'+
+    /* 複習模式練完不再跳小考：當天小考只考一次，要考從首頁進 */
+    (was!=="replay" && q.eligible && !q.done ? '<button class="btn warm" id="btn-to-quiz" style="min-height:64px;font-size:22px;">來小考（10 題）</button>' : "")+
+    (showAdv ? '<button class="btn" id="btn-advance-after-session">再學下一批新詞</button>' : "")+
+    '<button class="btn" id="btn-to-home">回首頁</button>'+
+    '<button class="btn warm share-big" id="btn-share-done" style="margin-top:0;">告訴爸爸我練完了</button></div>';
+  show("session");
+  document.getElementById("btn-to-home").addEventListener("click", renderHome);
+  document.getElementById("btn-share-done").addEventListener("click", openSummary);
+  var qb = document.getElementById("btn-to-quiz");
+  if(qb) qb.addEventListener("click", startQuiz);
+  var advBtn = document.getElementById("btn-advance-after-session");
+  if(advBtn) advBtn.addEventListener("click", startAdvanceLearn);
+}
+
+/* ================= quiz （練完小考） ================= */
+function quizState(){
+  var lg = logToday();
+  var c = counts();
+  var learned = c.learning + c.mastered + c.known;
+  /* quizzedNw = 今天的新詞裡已經考過的數量。提前學新的一批之後，
+     那一批還沒考過，所以不算「今天考完了」，學完要能再考一次 */
+  var pendingNew = lg.nw.length - (lg.quizzedNw || 0);
+  var done = !!lg.quiz && pendingNew === 0;
+  var eligible = learned > 0 && newRemaining() === 0 && dueList().length === 0 && !done && (pendingNew > 0 || !lg.quiz);
+  return { done:done, eligible:eligible, score: lg.quiz ? lg.quiz.score : 0, total: lg.quiz ? lg.quiz.total : 10 };
+}
+function quizPool(){
+  var lg = logToday(), seen = {}, pool = [];
+  function add(w){ if(BY[w] && !seen[w]){ seen[w]=1; pool.push(BY[w]); } }
+  /* 只從還沒考過的新詞開始出題：提前學的第二批小考不會重複第一批 */
+  lg.nw.slice(lg.quizzedNw || 0).forEach(add);
+  Object.keys(lg.rv).forEach(add);
+  lg.ms.forEach(add);
+  if(sess && sess.type === "quiz") {}
+  if(pool.length < 10){
+    var rest = ITEMS.filter(function(it){
+      var s = state.words[it.word];
+      return s && !seen[it.word];
+    }).sort(function(a,b){
+      var sa = state.words[a.word], sb = state.words[b.word];
+      if((sb.intro||"") !== (sa.intro||"")) return (sb.intro||"") < (sa.intro||"") ? -1 : 1;
+      return 0;
+    });
+    rest.forEach(function(it){ if(pool.length < 10) add(it.word); });
+  }
+  return pool.slice(0, 10);
+}
+function startQuiz(){
+  var pool = quizPool();
+  if(!pool.length){ toast("還沒有學過的詞，先去學新詞吧"); return; }
+  for(var i=pool.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var tmp=pool[i]; pool[i]=pool[j]; pool[j]=tmp; }
+  sess = {type:"quiz", queue:pool, i:0, score:0, wrong:[], busy:false};
+  renderQuizCard();
+}
+function renderQuizCard(){
+  sess._cardToken = (sess._cardToken || 0) + 1;
+  var item = sess.queue[sess.i];
+  document.getElementById("sess-title").textContent = "練完小考";
+  document.getElementById("sess-count").textContent = "第 "+(sess.i+1)+" 題／共 "+sess.queue.length+" 題";
+  var body = document.getElementById("sess-body");
+  /* only the word: no zhuyin, no sound hint — she reads the word aloud */
+  body.innerHTML = '<div class="card"><div class="word-line" style="font-size:clamp(50px,17vw,86px);margin-top:0;">'+item.word+"</div>"+
+    '<p style="font-size:19px;color:var(--ink2);margin:10px 0 0;">看著這個詞語，大聲唸出來。</p>'+
+    '<div class="praise" data-praise></div>'+
+    '<div data-answer></div>'+
+    '<div class="card-btns" style="grid-template-columns:1fr;">'+
+      '<button class="btn mic" data-qmic style="min-height:72px;font-size:23px;">🎤 按這裡開始唸</button>'+
+    "</div>"+
+    '<div class="self-btns" data-self><button class="btn" data-qpass>我唸對了</button><button class="btn ghost" data-qfail>我唸錯了</button></div>'+
+  "</div>";
+  show("session");
+  sess.busy = false; sess.resolved = false;
+  var micBtn = body.querySelector("[data-qmic]");
+  micBtn.addEventListener("click", function(){ quizAnswer(item, micBtn); });
+  body.querySelector("[data-qpass]").addEventListener("click", function(){ quizResolve(item, true); });
+  body.querySelector("[data-qfail]").addEventListener("click", function(){ quizResolve(item, false); });
+}
+function quizAnswer(item, btn){
+  if(sess.busy) return; sess.busy = true;
+  var body = document.getElementById("sess-body");
+  if(SR_OK){
+    btn.classList.add("listening"); btn.textContent = "🎤 聽你唸…大聲唸出這個詞語";
+    listenForWord(item, function(r){
+      btn.classList.remove("listening");
+      if(r.pass){ quizResolve(item, true); }
+      else if(r.heard){ quizResolve(item, false); }
+      else {
+        /* the mic heard nothing usable: not a wrong answer, just try again */
+        btn.textContent = "🎤 按這裡開始唸";
+        praise(body, "沒有聽清楚，再大聲一點唸一次！");
+        sess.busy = false;
+      }
+    });
+  } else {
+    /* no recognition: she must actually make a sound; then hear the answer and self-mark */
+    btn.classList.add("listening"); btn.textContent = "🎤 聽你唸…大聲唸出來";
+    detectVoice(6000, function(heard){
+      btn.classList.remove("listening"); btn.textContent = "🎤 按這裡開始唸";
+      if(!heard){
+        praise(body, "沒有聽到聲音，這題先記下來，明天再複習。正確唸法聽一次：");
+        speakWord(item);
+        setTimeout(function(){ quizResolve(item, false, true); }, 2600);
+      } else {
+        praise(body, "有唸出聲音！聽一次正確發音，想一想自己唸對了嗎？");
+        speakWord(item);
+        body.querySelector("[data-self]").classList.add("on");
+        sess.busy = false; /* wait for self-mark */
+      }
+    });
+  }
+}
+function quizResolve(item, ok, silent){
+  if(!sess || sess.type !== "quiz" || sess.resolved) return;
+  sess.resolved = true;
+  var body = document.getElementById("sess-body");
+  /* 小考唸對就算學會：立刻標記已學會，不用再等之後幾次複習慢慢升上去 */
+  if(ok){ sess.score++; markMastered(item.word); praise(body, "唸對了！這個詞學會了！"); }
+  else {
+    sess.wrong.push(item.word);
+    scheduleFail(item.word);
+    praise(body, "沒關係，看一次正確唸法，明天會再複習。");
+    if(!silent) speakWord(item);
+  }
+  save();
+  /* reveal the correct answer — still WITHOUT zhuyin, so the quiz stays
+     zhuyin-free from question to answer; she hears the correct reading
+     spoken aloud instead of reading it off the zhuyin */
+  var ans = body.querySelector("[data-answer]");
+  if(ans){
+    ans.innerHTML = '<div style="margin-top:16px;background:var(--surface2);border-radius:18px;padding:16px 10px 12px;">'+
+      '<div style="font-size:16px;color:var(--ink2);font-weight:700;">正確唸法</div>'+
+      '<div class="word-line" style="font-size:clamp(34px,11vw,46px);margin-top:2px;">'+item.word+"</div></div>"+
+      '<div class="sess-foot"><button class="btn" data-qnext>'+(sess.i >= sess.queue.length-1 ? "看成績" : "下一題")+"</button></div>";
+    var micB = body.querySelector("[data-qmic]"); if(micB) micB.style.display = "none";
+    var selfB = body.querySelector("[data-self]"); if(selfB) selfB.classList.remove("on");
+    ans.querySelector("[data-qnext]").addEventListener("click", function(){
+      sess.resolved = false; sess.i++;
+      if(sess.i >= sess.queue.length) finishQuiz(); else renderQuizCard();
+    });
+  }
+  /* 唸對自動跳下一題（最後一題自動看成績）；唸錯停下來看正確唸法，自己按下一題 */
+  if(ok) autoAdvance();
+}
+function finishQuiz(){
+  var lg = logToday();
+  lg.quiz = {score:sess.score, total:sess.queue.length, wrong:sess.wrong.slice()};
+  lg.quizzedNw = lg.nw.length; /* 今天學的新詞到這裡都考過了 */
+  save();
+  var score = sess.score, total = sess.queue.length, wrong = sess.wrong.slice();
+  sess = null;
+  document.getElementById("sess-title").textContent = "小考完了";
+  document.getElementById("sess-count").textContent = "";
+  var body = document.getElementById("sess-body");
+  body.innerHTML = '<div class="card complete-card"><div style="font-size:52px;">🌟</div>'+
+    '<div class="big">答對 '+score+"／"+total+' 題</div>'+
+    (wrong.length
+      ? "<p>這些詞明天會再複習："+wrong.join("、")+"</p>"
+      : "<p>全部都唸對了，你好厲害！</p>")+
+    "</div>"+
+    '<div class="sess-foot"><button class="btn" id="btn-to-home2">回首頁</button>'+
+    (counts().unseen > 0 ? '<button class="btn" id="btn-advance-after-quiz">再學下一批新詞</button>' : "")+
+    '<button class="btn warm share-big" id="btn-share-done2" style="margin-top:0;">告訴爸爸我練完了</button></div>';
+  show("session");
+  document.getElementById("btn-to-home2").addEventListener("click", renderHome);
+  document.getElementById("btn-share-done2").addEventListener("click", openSummary);
+  var advBtn = document.getElementById("btn-advance-after-quiz");
+  if(advBtn) advBtn.addEventListener("click", startAdvanceLearn);
+}
+
+/* ================= char list ================= */
+var listLv = 1;
+function renderList(){
+  var chips = document.getElementById("level-chips");
+  chips.innerHTML = "";
+  LEVELS.forEach(function(name, idx){
+    var b = document.createElement("button");
+    b.className = "chip" + (listLv === idx+1 ? " on" : "");
+    b.textContent = name;
+    b.addEventListener("click", function(){ listLv = idx+1; renderList(); });
+    chips.appendChild(b);
+  });
+  var grid = document.getElementById("char-grid");
+  grid.innerHTML = "";
+  ITEMS.filter(function(it){ return it.lv === listLv; }).forEach(function(it){
+    var s = state.words[it.word];
+    var b = document.createElement("button");
+    b.className = "cell" + (s ? " s-"+s.st : "");
+    b.innerHTML = it.word + '<span class="dot"></span>';
+    b.addEventListener("click", function(){ openCharModal(it); });
+    grid.appendChild(b);
+  });
+}
+var modalItem = null;
+function openCharModal(item){
+  modalItem = item;
+  var s = state.words[item.word];
+  var statusTxt = !s ? "還沒學" : (s.st==="mastered" ? "已學會" : (s.st==="known" ? "本來就會（已跳過）" : "正在學"));
+  var body = document.getElementById("modal-char-body");
+  body.innerHTML = cardHTML(item) + '<p style="text-align:center;color:var(--ink2);font-size:16px;margin:10px 0 0;">程度：'+LEVELS[item.lv-1]+"　狀態："+statusTxt+"</p>";
+  wireCardButtons(body, item, {
+    onMic: function(root, btn){ cardMic(root, btn, item, null, null); },
+    onSelf: function(ok){ if(ok) praise(body, "唸對了！你好棒！"); }
+  });
+  document.getElementById("btn-modal-known").style.display = (s && s.st==="known") ? "none" : "";
+  document.getElementById("modal-char-bg").classList.add("on");
+}
+function closeCharModal(){ document.getElementById("modal-char-bg").classList.remove("on"); modalItem = null; }
+
+/* ================= summary & share ================= */
+function fmtDate(str){
+  var p = str.split("-");
+  return (+p[0])+"年"+(+p[1])+"月"+(+p[2])+"日";
+}
+function buildSummary(){
+  var t = todayStr(), lg = logToday(), c = counts();
+  var lines = [];
+  lines.push("我的認詞練習報告");
+  lines.push(fmtDate(t));
+  lines.push("");
+  if(lg.nw.length){
+    lines.push("今天新學的詞（共 "+lg.nw.length+" 個）：");
+    lines.push(lg.nw.join("、"));
+  } else lines.push("今天新學的詞：沒有");
+  lines.push("");
+  var rvKeys = Object.keys(lg.rv);
+  if(rvKeys.length){
+    lines.push("今天複習的詞：");
+    lines.push(rvKeys.map(function(w){ return w + (lg.rv[w] ? " ✓" : " ✗"); }).join("、"));
+    var stuck = rvKeys.filter(function(w){ return !lg.rv[w]; });
+    lines.push(stuck.length ? ("還不熟、明天會再複習的詞：" + stuck.join("、")) : "複習的詞都答對了。");
+  } else lines.push("今天複習的詞：沒有");
+  lines.push("");
+  lines.push(lg.ms.length ? ("今天新學會的詞：" + lg.ms.join("、")) : "今天新學會的詞：沒有");
+  /* 提前學會有第二次小考：quizRounds 存前幾次、lg.quiz 是最新一次，全部列出來 */
+  var quizRounds = (lg.quizRounds || []).slice();
+  if(lg.quiz) quizRounds.push(lg.quiz);
+  quizRounds.forEach(function(rz, ri){
+    lines.push("");
+    lines.push("練完小考" + (quizRounds.length > 1 ? "（第 " + (ri+1) + " 次）" : "") + "：答對 " + rz.score + "／" + rz.total + " 題");
+    if(rz.wrong && rz.wrong.length) lines.push("小考答錯、明天會再複習的詞：" + rz.wrong.join("、"));
+  });
+  lines.push("");
+  lines.push("目前進度：已學會 "+c.mastered+" 個、正在學 "+c.learning+" 個、本來就會 "+c.known+" 個（全部共 "+TOTAL+" 個詞）");
+  return lines.join("\n");
+}
+function openSummary(){
+  document.getElementById("summary-text").textContent = buildSummary();
+  document.getElementById("modal-sum-bg").classList.add("on");
+}
+function closeSummary(){ document.getElementById("modal-sum-bg").classList.remove("on"); }
+function shareSummary(){
+  var text = buildSummary();
+  if(navigator.share){
+    navigator.share({title:"認詞練習報告", text:text}).catch(function(){});
+    closeSummary();
+    return;
+  }
+  function copied(){
+    closeSummary();
+    toast("已經複製好了！去 LINE 把它貼給爸爸。");
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(copied, function(){ toast("複製失敗，請把報告拍下來傳給爸爸。"); });
+  } else {
+    toast("這支手機不能自動複製，請把報告拍下來傳給爸爸。");
+  }
+}
+
+/* ================= add to home screen ================= */
+function isStandalone(){
+  try{ if(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true; }catch(e){}
+  return window.navigator.standalone === true;
+}
+function inAppBrowser(){
+  var ua = navigator.userAgent || "";
+  if(/Line\/|FBAN|FBAV|FB_IAB|Instagram|MicroMessenger/.test(ua)) return true;
+  var iOS = /iPhone|iPad|iPod/.test(ua);
+  if(iOS && !/Safari\//.test(ua)) return true; /* iOS webview without the Safari token */
+  if(/Android/.test(ua) && /; wv\)/.test(ua)) return true; /* Android webview */
+  return false;
+}
+function setupHomeScreen(){
+  var banner = document.getElementById("hs-banner");
+  var status = document.getElementById("hs-status");
+  var guide = document.getElementById("hs-guide");
+  if(isStandalone()){
+    /* launched from an older home-screen icon in app mode: if it got here it works,
+       but an old icon that lands on the Muse sign-in page has to be re-added */
+    if(status) status.textContent = "你現在是從主畫面圖示打開的。如果打開時跳到 Muse 的登入畫面，請把圖示刪掉，用瀏覽器打開連結後照下面步驟重新加入。";
+    return;
+  }
+  if(banner && inAppBrowser()) banner.classList.add("on");
+  var how = document.getElementById("btn-hs-how");
+  if(how) how.addEventListener("click", function(){ show("settings"); });
+}
+
+/* ================= init ================= */
+function init(){
+  ensureDay(); save();
+  /* version labels all read from the single APP_VERSION constant in <head> */
+  if(window.APP_VERSION){
+    document.querySelectorAll(".app-ver").forEach(function(el){ el.textContent = window.APP_VERSION; });
+  }
+  var btnUpd = document.getElementById("btn-check-update");
+  if(btnUpd) btnUpd.addEventListener("click", function(){
+    if(!window.checkForUpdate){ toast("這支手機沒辦法線上檢查，請關掉頁面再重新打開一次。"); return; }
+    toast("正在檢查有沒有新版…");
+    window.checkForUpdate(true, function(res){
+      if(res === "current") toast("已經是最新版了（第 " + window.APP_VERSION + " 版）");
+      else if(res === "error") toast("現在沒辦法檢查，請確認網路後再試一次。");
+    });
+  });
+  setupHomeScreen();
+  document.getElementById("btn-goto-list").addEventListener("click", function(){ renderList(); show("list"); });
+  document.getElementById("btn-goto-settings").addEventListener("click", function(){ show("settings"); });
+  document.querySelectorAll("[data-back]").forEach(function(b){ b.addEventListener("click", renderHome); });
+  document.getElementById("btn-sess-back").addEventListener("click", function(){ sess = null; renderHome(); });
+  document.getElementById("btn-start-learn").addEventListener("click", startLearn);
+  document.getElementById("btn-start-review").addEventListener("click", startReview);
+  document.getElementById("btn-start-quiz").addEventListener("click", startQuiz);
+  document.getElementById("btn-start-advance").addEventListener("click", startAdvanceLearn);
+  document.getElementById("btn-share-home").addEventListener("click", openSummary);
+  document.getElementById("btn-sum-share").addEventListener("click", shareSummary);
+  document.getElementById("btn-sum-close").addEventListener("click", closeSummary);
+  document.getElementById("modal-sum-bg").addEventListener("click", function(e){ if(e.target === this) closeSummary(); });
+  /* settings */
+  var stepVal = document.getElementById("step-val");
+  function drawStep(){ stepVal.textContent = state.settings.dailyNew; }
+  drawStep();
+  document.getElementById("step-minus").addEventListener("click", function(){
+    state.settings.dailyNew = Math.max(1, state.settings.dailyNew - 1); save(); drawStep();
+  });
+  document.getElementById("step-plus").addEventListener("click", function(){
+    state.settings.dailyNew = Math.min(30, state.settings.dailyNew + 1); save(); drawStep();
+  });
+  document.getElementById("sr-status").textContent = SR_OK
+    ? "這支手機可以聽你唸：按「我唸唸看」會先「叮—叮」兩聲表示開始聽，唸完會再輕響一聲；其他按鈕按下去也都有短短的提示音。唸對了會立刻跳星星加聲音，並自動跳到下一題，不用再按；唸錯會溫柔提醒再試一次。"
+    : "這支手機不能聽你唸，會改成「聽發音、跟著唸」：先聽發音，再跟著唸出來。按「我唸唸看」和點其他按鈕時，都會有短短的提示音回饋。";
+  var resetArmed = false, resetBtn = document.getElementById("btn-reset");
+  resetBtn.addEventListener("click", function(){
+    if(!resetArmed){ resetArmed = true; resetBtn.textContent = "真的要清掉嗎？再按一次就會全部清掉"; return; }
+    try{ localStorage.removeItem(KEY); }catch(e){}
+    state = loadState(); ensureDay(); save(); drawStep();
+    resetArmed = false; resetBtn.textContent = "清除全部紀錄";
+    toast("已經全部清掉了，從頭開始。");
+    renderHome();
+  });
+  /* char modal */
+  document.getElementById("btn-modal-close").addEventListener("click", closeCharModal);
+  document.getElementById("modal-char-bg").addEventListener("click", function(e){ if(e.target === this) closeCharModal(); });
+  document.getElementById("btn-modal-known").addEventListener("click", function(){
+    if(!modalItem) return;
+    state.words[modalItem.word] = {st:"known", stage:0, due:null, intro:todayStr()};
+    save(); closeCharModal(); renderList(); toast("「"+modalItem.word+"」已標記為本來就會");
+  });
+  document.getElementById("btn-modal-reset").addEventListener("click", function(){
+    if(!modalItem) return;
+    delete state.words[modalItem.word];
+    save(); closeCharModal(); renderList(); toast("「"+modalItem.word+"」會重新練習");
+  });
+  renderHome();
+}
+document.addEventListener("DOMContentLoaded", init);
+
+</script>
+<script>
+/* ================= cheerful feedback: sounds + star bursts =================
+   Purely presentational layer on top of the practice logic above:
+   a clear click tone on every tap, a distinct two-note start beep (plus a
+   short end beep) for the 「我唸唸看」 mic buttons, a happy jingle + star
+   burst when she gets one right, and a bigger celebration when a session
+   or the quiz finishes. */
+(function(){
+  "use strict";
+  var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+  /* ----- tiny WebAudio sounds (no audio files needed) ----- */
+  var actx = null;
+  function ac(){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return null;
+    if(!actx){ try{ actx = new AC(); }catch(e){ return null; } }
+    if(actx.state === "suspended"){ actx.resume(); }
+    return actx;
+  }
+  function tone(freq, delay, dur, type, vol, slideTo){
+    var c = ac(); if(!c) return;
+    try{
+      var t0 = c.currentTime + delay;
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t0);
+      if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.05);
+    }catch(e){}
+  }
+  function playPop(){
+    /* 一般點擊的提示音：短促清脆的「答」一聲，按下去立刻有回饋 */
+    tone(640, 0, 0.07, "triangle", 0.17, 980);
+    tone(1280, 0, 0.05, "sine", 0.06);
+  }
+  function playMicStart(){
+    /* 按下「我唸唸看」的專屬開始音：清楚的兩聲短音「叮—叮」，
+       一聽就知道麥克風開始聽了；同時輕震一下當觸覺回饋 */
+    tone(1046.5, 0, 0.11, "sine", 0.18);
+    tone(1568, 0.11, 0.15, "sine", 0.14);
+    if(navigator.vibrate){ try{ navigator.vibrate(25); }catch(e){} }
+  }
+  function playMicEnd(){
+    /* 聆聽結束的短音：輕輕一聲，表示已經聽完、不用再唸了 */
+    tone(783.99, 0, 0.09, "sine", 0.10);
+  }
+  function playWin(){
+    [523.25, 659.25, 783.99, 1046.5].forEach(function(f, i){ tone(f, i * 0.09, 0.22, "triangle", 0.15); });
+    tone(1318.5, 0.38, 0.32, "sine", 0.09);
+  }
+  /* soft, kind two-note prompt for try-again messages: encouragement, never a buzzer */
+  function playGentle(){
+    tone(392, 0, 0.16, "sine", 0.07);
+    tone(523.25, 0.15, 0.26, "sine", 0.07);
+  }
+  /* unlock the audio context on the first touch, or iOS stays silent */
+  document.addEventListener("pointerdown", function(){ ac(); }, { once:true });
+
+  /* ----- springy pop + click sound on every tappable button -----
+     一般按鈕：短促的點擊提示音；「我唸唸看」（含小考的唸題按鈕）：
+     改播專屬的開始短音，讓她一按就知道麥克風開始聽了。capture 階段
+     先播，聲音會比語音辨識啟動更早出現，回饋是即時的。 */
+  document.addEventListener("click", function(e){
+    var b = e.target && e.target.closest ? e.target.closest("button") : null;
+    if(!b || b.disabled) return;
+    var isMic = b.getAttribute("data-act") === "mic" || b.hasAttribute("data-qmic");
+    if(isMic) playMicStart(); else playPop();
+    if(!reduceMotion){
+      b.classList.remove("tap-pop");
+      void b.offsetWidth; /* restart the animation */
+      b.classList.add("tap-pop");
+    }
+  }, true);
+
+  /* ----- star burst ----- */
+  var COLORS = ["#ffc531", "#ff6b4a", "#22b573", "#2d9cdb", "#ff6b9d", "#ff9f1c"];
+  function starBurst(cx, cy, n){
+    if(reduceMotion) return;
+    var layer = document.createElement("div");
+    layer.className = "star-burst";
+    layer.setAttribute("aria-hidden", "true");
+    for(var i = 0; i < n; i++){
+      var s = document.createElement("span");
+      s.textContent = "★";
+      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.6;
+      var dist = 70 + Math.random() * 100;
+      s.style.left = cx + "px";
+      s.style.top = cy + "px";
+      s.style.color = COLORS[i % COLORS.length];
+      s.style.fontSize = (18 + Math.random() * 22) + "px";
+      s.style.setProperty("--dx", Math.cos(ang) * dist + "px");
+      s.style.setProperty("--dy", (Math.sin(ang) * dist - 34) + "px");
+      s.style.setProperty("--rot", (Math.random() * 280 - 140) + "deg");
+      layer.appendChild(s);
+    }
+    document.body.appendChild(layer);
+    setTimeout(function(){ if(layer.parentNode) layer.parentNode.removeChild(layer); }, 1000);
+  }
+  function burstOver(el, n){
+    if(!el || !el.getBoundingClientRect) return;
+    var r = el.getBoundingClientRect();
+    starBurst(r.left + r.width / 2, r.top + Math.min(r.height / 2, 130), n);
+  }
+
+  /* celebrate whenever the praise banner congratulates her */
+  if(typeof praise === "function"){
+    var origPraise = praise;
+    praise = function(el, msg){
+      origPraise(el, msg);
+      if(/好棒|答對了|唸對了|厲害/.test(msg || "")){
+        playWin();
+        var card = el.querySelector ? (el.querySelector(".card") || el) : el;
+        burstOver(card, 12);
+      }
+      else if(/再試一次|沒有聽|差一點|沒關係/.test(msg || "")){
+        playGentle();
+      }
+    };
+  }
+
+  /* mic end feedback: when the recognizer comes back with a result, play a
+     short end beep first, then hand over to the normal result handling
+     (praise jingle / gentle prompt) a beat later, so she can hear that her
+     voice was picked up before the verdict sound */
+  if(typeof listenForWord === "function"){
+    var origListen = listenForWord;
+    window.listenForWord = function(item, cb, onStart, opts){
+      var wrapped = function(r){
+        playMicEnd();
+        setTimeout(function(){ cb(r); }, 140);
+      };
+      return origListen(item, wrapped, onStart, opts);
+    };
+  }
+
+  /* celebrate when a "finished" card appears (session done / quiz results) */
+  var sessBody = document.getElementById("sess-body");
+  if(sessBody && "MutationObserver" in window){
+    var seenCard = null;
+    new MutationObserver(function(){
+      var cc = sessBody.querySelector(".complete-card");
+      if(cc && cc !== seenCard){
+        seenCard = cc;
+        playWin();
+        burstOver(cc, 20);
+      }
+      if(!cc) seenCard = null;
+    }).observe(sessBody, { childList:true, subtree:true });
+  }
+})();
+</script>
+</body>
+</html>
