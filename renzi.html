@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="app-version" content="22" />
+<meta name="app-version" content="23" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -15,7 +15,7 @@
    都用 cache:"no-store" 抓一次伺服器上的最新版 HTML 來比版號；
    伺服器版號比較新，就帶著 ?_v=新版號 重新載入（網址不同，快取用不上），
    手機就不會再停在舊的快取版。抓不到或比不出來就安靜跳過，不打擾練習。 */
-window.APP_VERSION = 22;
+window.APP_VERSION = 23;
 (function(){
   var lastCheck = 0;
   function currentBust(){
@@ -570,7 +570,7 @@ window.APP_VERSION = 22;
         <button class="icon-btn" id="btn-goto-settings">設定</button>
       </div>
     </div>
-    <div class="version-line"><span class="version-pill">第 <span class="app-ver">21</span> 版</span></div>
+    <div class="version-line"><span class="version-pill">第 <span class="app-ver">23</span> 版</span></div>
 
     <div class="hs-banner" id="hs-banner">
       <b>想把練習放上主畫面？</b>
@@ -669,7 +669,7 @@ window.APP_VERSION = 22;
     </div>
     <div class="set-card">
       <h2>版本</h2>
-      <p>現在是第 <span class="app-ver">21</span> 版。有新版的時候，從主畫面打開會自動更新到最新版，不會停在舊的。</p>
+      <p>現在是第 <span class="app-ver">23</span> 版。有新版的時候，從主畫面打開會自動更新到最新版，不會停在舊的。</p>
       <button class="btn small ghost" id="btn-check-update" style="width:100%;">檢查有沒有新版</button>
     </div>
     <div class="set-card">
@@ -831,12 +831,68 @@ function speakWord(item){
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 var SR_OK = !!SR;
 function cleanText(t){ return (t||"").replace(/[\s，。、！？·,.!?]/g,""); }
+/* 第 23 版：唸對的判定只跟「今天的詞池」比對，減少誤判。
+   以前只看辨識結果裡有沒有出現目標詞，但辨識常把唸對的詞聽成別的
+   字（例如九月聽成十月、柳月這類），唸對了反而被判錯。現在的判定
+   （學習卡和 小考共用同一套）：
+   1) 正規化後等於目標詞 → 對
+   2) 辨識文字包含目標詞、或目標詞包含辨識文字（唸了但被切斷）→ 對
+   3) 辨識文字剛好是詞池裡「別的詞」→ 這個候選不算（唸成別的詞了）
+   4) 都不符合時比編輯距離：最接近的是目標詞、沒有並列第一、而且
+      只差 1 個字以內（2 字詞的標準）→ 對；不然算錯。
+   詞池＝今天的新詞＋今天複習過的詞＋今天學會的詞＋今天排到的複習詞
+   ＋這一輪（小考／學習）的題目，以程式裡現有的當日清單為準。 */
+function todayPoolWords(){
+  var set = {}, out = [];
+  function add(w){ if(w && BY[w] && !set[w]){ set[w] = 1; out.push(w); } }
+  var lg = logToday();
+  lg.nw.forEach(add);
+  Object.keys(lg.rv).forEach(add);
+  lg.ms.forEach(add);
+  dueList().forEach(function(it){ add(it.word); });
+  if(sess && sess.queue) sess.queue.forEach(function(it){ add(it.word); });
+  return out;
+}
+function editDist(a, b){
+  var m = a.length, n = b.length;
+  var prev = [], cur = [], i, j, tmp;
+  for(j=0;j<=n;j++) prev[j] = j;
+  for(i=1;i<=m;i++){
+    cur[0] = i;
+    for(j=1;j<=n;j++){
+      var cost = a.charAt(i-1) === b.charAt(j-1) ? 0 : 1;
+      cur[j] = Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+cost);
+    }
+    tmp = prev; prev = cur; cur = tmp;
+  }
+  return prev[n];
+}
+function judgeHeard(texts, target){
+  var pool = todayPoolWords();
+  if(pool.indexOf(target) < 0) pool.push(target);
+  var maxD = Math.max(1, Math.floor(target.length/2)); /* 2 字詞差 1 字以內 */
+  for(var k=0;k<texts.length;k++){
+    var t = texts[k];
+    if(!t) continue;
+    if(t === target) return true;                                   /* 規則 1 */
+    if(t.indexOf(target) >= 0 || target.indexOf(t) >= 0) return true; /* 規則 2 */
+    if(pool.indexOf(t) >= 0) continue;                              /* 規則 3 */
+    var best = null, bestD = Infinity, tie = false;
+    for(var i=0;i<pool.length;i++){
+      var d = editDist(t, pool[i]);
+      if(d < bestD){ bestD = d; best = pool[i]; tie = false; }
+      else if(d === bestD){ tie = true; }
+    }
+    if(best === target && !tie && bestD <= maxD) return true;       /* 規則 4 */
+  }
+  return false;
+}
 /* Listen once. cb({pass, heard, text, err}):
    - heard=true means the recognizer actually returned words; pass says whether
      they matched. Everywhere (learn/review cards and the quiz alike) she has to
      read the WHOLE word aloud — that is the answer; there is no single-char
-     version of it anymore. (An answer that contains the whole word passes,
-     extra words around it are fine.)
+     version of it anymore. (Pass/fail is decided by judgeHeard above: the heard
+     text is matched against today's word pool only.)
    - heard=false means nothing usable came back (no speech, mic blocked, error);
      callers treat that as "didn't hear you, try again", never as a wrong answer. */
 function listenForWord(item, cb, onStart, opts){
@@ -852,9 +908,7 @@ function listenForWord(item, cb, onStart, opts){
     for(var i=0;i<ev.results.length;i++)
       for(var j=0;j<ev.results[i].length;j++) texts.push(cleanText(ev.results[i][j].transcript));
     var joined = texts.join(" ");
-    var pass = texts.some(function(t){
-      return t.indexOf(item.word) >= 0;
-    });
+    var pass = judgeHeard(texts, item.word);
     finish({pass:pass, heard:true, text:joined, err:""});
   };
   rec.onerror = function(ev){ finish({pass:false, heard:false, text:"", err:(ev && ev.error) || "error"}); };
@@ -948,6 +1002,21 @@ function toast(msg){
   t.textContent = msg; t.classList.add("on");
   clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove("on"); }, 2600);
 }
+/* 第 23 版：首頁主要按鈕的模式。"learn"＝照舊開始學／再看一次；
+   "advance"＝今天該做的都做完，按鈕直接變成下一批入口；
+   "done"＝全部學完的完成狀態。renderHome 每次重畫時重新決定。 */
+var homeLearnMode = "learn";
+function nextBatchWords(n){
+  var out = [];
+  for(var i=0;i<ITEMS.length && out.length<n;i++){
+    if(!state.words[ITEMS[i].word]) out.push(ITEMS[i].word);
+  }
+  return out;
+}
+function homeLearnClick(){
+  if(homeLearnMode === "advance") startAdvanceLearn();
+  else startLearn();
+}
 function renderHome(){
   ensureDay();
   var c = counts();
@@ -966,10 +1035,27 @@ function renderHome(){
   var bLearn = document.getElementById("btn-start-learn");
   var bRev = document.getElementById("btn-start-review");
   var nwToday = logToday().nw.length; /* 今天已學的新詞：學完後還能再點進去複習一次 */
+  var q = quizState(); /* 第 23 版：先看小考狀態，決定主要按鈕要不要換成下一批 */
+  homeLearnMode = "learn";
   if(nr > 0){
     document.getElementById("new-sub").textContent = "今天還可以學 "+nr+" 個新詞";
     bLearn.textContent = "開始學";
     bLearn.disabled = c.unseen===0;
+  } else if(due === 0 && q.done && c.unseen > 0){
+    /* 第 23 版：今天該做的（學完一批＋複習＋小考）都做完了，主要按鈕
+       自動換成下一批入口，旁邊直接預覽下一批的前幾個詞，點下去
+       就直接開始學下一批，不用再去找下面的「學下一批」。 */
+    var nb = nextBatchWords(4);
+    document.getElementById("new-sub").textContent = "下一批先看這幾個詞："+nb.join("、")+(c.unseen > nb.length ? "…" : "");
+    bLearn.textContent = "學下一批";
+    bLearn.disabled = false;
+    homeLearnMode = "advance";
+  } else if(due === 0 && q.done && c.unseen === 0){
+    /* 全部的詞都學完了：完成狀態 */
+    document.getElementById("new-sub").textContent = "全部的詞都學完了，你好厲害！";
+    bLearn.textContent = "全部學完了";
+    bLearn.disabled = true;
+    homeLearnMode = "done";
   } else if(nwToday > 0){
     document.getElementById("new-sub").textContent = "今天的新詞學完了，可以再看一次";
     bLearn.textContent = "再看一次";
@@ -981,7 +1067,6 @@ function renderHome(){
   }
   document.getElementById("rev-sub").textContent = due>0 ? ("有 "+due+" 個詞要複習") : "今天沒有要複習的詞";
   bRev.disabled = due===0;
-  var q = quizState();
   var bQuiz = document.getElementById("btn-start-quiz");
   var qSub = document.getElementById("quiz-sub");
   if(q.done){ qSub.textContent = "今天的小考考完了：答對 "+q.score+"／"+q.total+" 題"; bQuiz.disabled = true; bQuiz.textContent = "考完了"; }
@@ -991,7 +1076,7 @@ function renderHome(){
      不用先考小考，完全自願 */
   var advRow = document.getElementById("advance-row");
   if(advRow){
-    var showAdv = nr === 0 && due === 0 && c.unseen > 0;
+    var showAdv = nr === 0 && due === 0 && c.unseen > 0 && homeLearnMode !== "advance"; /* 第 23 版：主要按鈕已是下一批入口時，這排不重複出現 */
     advRow.style.display = showAdv ? "" : "none";
     if(showAdv) document.getElementById("advance-sub").textContent = "提前學下一批 " + Math.min(state.settings.dailyNew, c.unseen) + " 個新詞（本來是明天學的）";
   }
@@ -1608,7 +1693,7 @@ function init(){
   document.getElementById("btn-goto-settings").addEventListener("click", function(){ show("settings"); });
   document.querySelectorAll("[data-back]").forEach(function(b){ b.addEventListener("click", renderHome); });
   document.getElementById("btn-sess-back").addEventListener("click", function(){ sess = null; renderHome(); });
-  document.getElementById("btn-start-learn").addEventListener("click", startLearn);
+  document.getElementById("btn-start-learn").addEventListener("click", homeLearnClick);
   document.getElementById("btn-start-review").addEventListener("click", startReview);
   document.getElementById("btn-start-quiz").addEventListener("click", startQuiz);
   document.getElementById("btn-start-advance").addEventListener("click", startAdvanceLearn);
