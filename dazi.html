@@ -15,7 +15,7 @@
    都用 cache:"no-store" 抓一次伺服器上的最新版 HTML 來比版號；
    伺服器版號比較新，就帶著 ?_v=新版號 重新載入。抓不到或比不出來
    就安靜跳過，不打擾練習。 */
-window.APP_VERSION = 4;
+window.APP_VERSION = 5;
 (function(){
   var lastCheck = 0;
   function currentBust(){
@@ -1117,7 +1117,15 @@ function buildSummaryText(){
 }
 function shareSummary(){
   var text = buildSummaryText();
-  function copied(){ toast("已經複製好了！去 LINE 把它貼給爸爸。"); }
+  if(navigator.share){
+    navigator.share({title:"打字練習報告", text:text}).catch(function(){});
+    goHome();
+    return;
+  }
+  function copied(){
+    goHome();
+    toast("已經複製好了！去 LINE 把它貼給爸爸。");
+  }
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(text).then(copied, function(){ toast("複製失敗，請把報告拍下來傳給爸爸。"); });
   } else {
