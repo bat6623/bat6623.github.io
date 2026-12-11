@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+<meta http-equiv="Pragma" content="no-cache" />
+<meta http-equiv="Expires" content="0" />
+<meta name="theme-color" content="#e8f6ff" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#14213b" media="(prefers-color-scheme: dark)" />
+<title>今天要先練哪一個？</title>
+<style>
+  :root{
+    --bg:#e8f6ff; --surface:#ffffff; --surface2:#fff1cf; --ink:#20344d; --ink2:#5b7186;
+    --line:#cfe8f7; --accent:#ff6b4a; --accent-ink:#ffffff; --accent-soft:#d9f7e3;
+    --warm:#ffc531; --warm-soft:#ffe9a8; --danger:#ff5252; --known:#2d9cdb;
+    --green:#22b573; --green-soft:rgba(34,181,115,.16);
+    --shadow:0 12px 32px rgba(31,90,140,.13), 0 2px 6px rgba(31,90,140,.07);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#14213b; --surface:#1e2e4d; --surface2:#27395e; --ink:#f4f9ff; --ink2:#a9c2dc;
+      --line:#33486e; --accent:#ff8a5c; --accent-ink:#ffffff; --accent-soft:#1e4636;
+      --warm:#ffd166; --warm-soft:#4a3a12; --danger:#ff7b72; --known:#56ccf2;
+      --green:#3ddc97; --green-soft:rgba(61,220,151,.16);
+      --shadow:0 12px 32px rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);
+    font-family:"PingFang TC","Microsoft JhengHei",system-ui,sans-serif;line-height:1.5;line-break:strict;}
+  a{font-family:inherit;color:inherit;}
+  .wrap{max-width:560px;margin:0 auto;padding:16px 16px 40px;}
+  .head{text-align:center;margin:18px 0 6px;}
+  .head h1{font-size:30px;font-weight:900;margin:0;letter-spacing:.02em;color:var(--accent);}
+  .head p{font-size:18px;color:var(--ink2);margin:8px 0 0;font-weight:700;}
+
+  .tool-card{display:block;background:var(--surface);border-radius:30px;padding:24px 22px;
+    margin-top:16px;box-shadow:var(--shadow);text-decoration:none;
+    -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+    transition:transform .22s cubic-bezier(.34,1.56,.64,1),filter .12s ease,box-shadow .15s ease;}
+  .tool-card:active{transform:scale(.97);filter:brightness(1.05);}
+  .tool-top{display:flex;align-items:center;gap:16px;}
+  .badge{flex:none;width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:36px;font-weight:900;color:#fff;box-shadow:var(--shadow);}
+  .badge.green{background:linear-gradient(135deg,#2fd08a,#1f9d63);}
+  .badge.orange{background:linear-gradient(135deg,#ff8a3d,#ff6b4a);}
+  .tool-top .t{font-size:26px;font-weight:900;line-height:1.25;}
+  .tool-top .d{font-size:17px;color:var(--ink2);font-weight:700;margin-top:2px;}
+  .tool-prog{margin-top:16px;border-top:2px solid var(--line);padding-top:14px;}
+  .prog-line{font-size:21px;font-weight:900;}
+  .prog-line small{font-size:16px;color:var(--ink2);font-weight:700;}
+  .prog-sub{font-size:15px;color:var(--ink2);font-weight:700;margin-top:2px;}
+  .bar{height:10px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:10px;}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffc531,#ff6b4a,#22b573);border-radius:99px;transition:width .4s;}
+  .today-pill{display:inline-block;margin-top:12px;padding:7px 16px;border-radius:99px;font-size:16px;font-weight:900;}
+  .today-pill.done{background:var(--green-soft);color:#1f9d63;}
+  .today-pill.partial{background:var(--warm-soft);color:#b06f00;}
+  .today-pill.todo{background:var(--surface2);color:var(--ink2);}
+  .foot-note{text-align:center;color:var(--ink2);font-size:15px;margin-top:20px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>今天要先練哪一個？</h1>
+    <p>兩個都練完就很棒了！</p>
+  </div>
+
+  <a class="tool-card" href="renzi.html">
+    <div class="tool-top">
+      <div class="badge green">認</div>
+      <div>
+        <div class="t">認詞練習</div>
+        <div class="d">看詞語、聽發音、唸出來</div>
+      </div>
+    </div>
+    <div class="tool-prog" id="prog-renzi" style="display:none">
+      <div class="prog-line"><span id="renzi-mastered"></span> <small>全部共 605 個詞</small></div>
+      <div class="prog-sub" id="renzi-known" style="display:none"></div>
+      <div class="bar"><i id="renzi-bar"></i></div>
+      <span class="today-pill todo" id="renzi-today"></span>
+    </div>
+  </a>
+
+  <a class="tool-card" href="dazi.html">
+    <div class="tool-top">
+      <div class="badge orange">打</div>
+      <div>
+        <div class="t">打字練習</div>
+        <div class="d">看詞語、用注音鍵盤打出來</div>
+      </div>
+    </div>
+    <div class="tool-prog" id="prog-dazi" style="display:none">
+      <div class="prog-line"><span id="dazi-mastered"></span> <small>全部共 605 個詞</small></div>
+      <div class="prog-sub" id="dazi-known" style="display:none"></div>
+      <div class="bar"><i id="dazi-bar"></i></div>
+      <span class="today-pill todo" id="dazi-today"></span>
+    </div>
+  </a>
+
+  <div class="foot-note">兩個練習的進度都存在這支手機上</div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var TOTAL = 605;
+
+  function pad(n){ return (n<10?"0":"")+n; }
+  function todayStr(d){
+    d = d || new Date();
+    return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+  }
+  function readState(key){
+    try{
+      var raw = localStorage.getItem(key);
+      if(!raw) return null;
+      var s = JSON.parse(raw);
+      if(!s || typeof s !== "object" || !s.words || typeof s.words !== "object") return null;
+      return s;
+    }catch(e){ return null; }
+  }
+  function countWords(words, fn){
+    var n = 0, k;
+    for(k in words){
+      if(!Object.prototype.hasOwnProperty.call(words, k)) continue;
+      try{ if(fn(words[k])) n++; }catch(e){}
+    }
+    return n;
+  }
+  function todayLog(s){
+    try{
+      if(!s.log || typeof s.log !== "object") return null;
+      return s.log[todayStr()] || null;
+    }catch(e){ return null; }
+  }
+  function todayStatus(log, hasActivity){
+    if(!log) return "none";
+    if(log.quiz) return "done"; /* 小考做完 = 今天練完了（認詞、打字第 4 版皆有） */
+    return hasActivity(log) ? "partial" : "none";
+  }
+  function renziProgress(s){
+    if(!s) return null;
+    var mastered = countWords(s.words, function(w){ return w && w.st === "mastered"; });
+    var known = countWords(s.words, function(w){ return w && w.st === "known"; });
+    var log = todayLog(s);
+    var status = todayStatus(log, function(lg){
+      return (lg.nw && lg.nw.length > 0) ||
+        (lg.rv && Object.keys(lg.rv).length > 0) ||
+        (lg.ms && lg.ms.length > 0);
+    });
+    return {mastered:mastered, known:known, status:status};
+  }
+  function daziProgress(s){
+    if(!s) return null;
+    /* 打字第 3 版：{stage, due}，已會打 = stage>=4 且沒有到期日；第 4 版起也可能有 st/known，通融著算 */
+    var mastered = countWords(s.words, function(w){
+      if(!w) return false;
+      if(w.st === "mastered") return true;
+      return typeof w.stage === "number" && w.stage >= 4 && !w.due;
+    });
+    var known = countWords(s.words, function(w){
+      return !!w && (w.st === "known" || w.known === true);
+    });
+    var log = todayLog(s);
+    var status = todayStatus(log, function(lg){
+      return (lg.typed && lg.typed.length > 0) ||
+        (lg.mastered && lg.mastered.length > 0);
+    });
+    return {mastered:mastered, known:known, status:status};
+  }
+  function el(id){ return document.getElementById(id); }
+  function renderCard(prefix, label, p){
+    var box = el("prog-"+prefix);
+    if(!box) return;
+    if(!p){ box.style.display = "none"; return; }
+    box.style.display = "block";
+    var m = el(prefix+"-mastered");
+    if(m) m.textContent = label + " " + p.mastered + " / " + TOTAL + " 個詞";
+    var k = el(prefix+"-known");
+    if(k){
+      if(p.known > 0){ k.style.display = "block"; k.textContent = "本來就會 " + p.known + " 個"; }
+      else { k.style.display = "none"; }
+    }
+    var bar = el(prefix+"-bar");
+    if(bar) bar.style.width = Math.round((p.mastered + p.known) / TOTAL * 100) + "%";
+    var pill = el(prefix+"-today");
+    if(pill){
+      pill.className = "today-pill " + (p.status === "done" ? "done" : (p.status === "partial" ? "partial" : "todo"));
+      pill.textContent = p.status === "done" ? "今天練完了 ✓" :
+        (p.status === "partial" ? "今天練了一點" : "今天還沒練");
+    }
+  }
+  function render(){
+    try{ renderCard("renzi", "已學會", renziProgress(readState("renziWordV1"))); }catch(e){}
+    try{ renderCard("dazi", "已會打", daziProgress(readState("daziV1"))); }catch(e){}
+  }
+  if(typeof document !== "undefined" && document.getElementById){ render(); }
+
+  /* 給測試用（瀏覽器裡 module 不存在，不影響使用） */
+  if(typeof module !== "undefined" && module.exports){
+    module.exports = {renziProgress:renziProgress, daziProgress:daziProgress, todayStr:todayStr, TOTAL:TOTAL};
+  }
+})();
+</script>
+</body>
+</html>
