@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="app-version" content="29" />
+<meta name="app-version" content="30" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -15,7 +15,7 @@
    都用 cache:"no-store" 抓一次伺服器上的最新版 HTML 來比版號；
    伺服器版號比較新，就帶著 ?_v=新版號 重新載入（網址不同，快取用不上），
    手機就不會再停在舊的快取版。抓不到或比不出來就安靜跳過，不打擾練習。 */
-window.APP_VERSION = 29;
+window.APP_VERSION = 30;
 (function(){
   var lastCheck = 0;
   function currentBust(){
@@ -607,6 +607,150 @@ window.APP_VERSION = 29;
     .btn[data-act="self-pass"],.btn[data-qpass],#btn-modal-known{color:#5bd99a;border-color:#3ddc97;}
   }
 </style>
+<style id="btn-colors">
+
+  /* ===== 每種功能一個專屬色（2026-12-12 使用者核准）=====
+     同一功能三個練習同色；同畫面按鈕顏色互不相同。
+     下一個/開始 珊瑚橘、小考 深洋紅、闖下一關 淺洋紅、複習 天空藍、
+     聽發音 藍、我唸唸看 淺綠（錄音中實心綠）、我唸對了 青綠、
+     還不熟 紫、本來就會跳過 粉紅、提示 琥珀黃、傳給爸爸 黃、
+     返回/設定/關閉 灰、清除進度 紅。禁用一律灰色鎖定。 */
+  :root{
+    --btn-advance:#ef4f2e; --btn-quiz:#c2255c; --btn-nextlevel:#e64980;
+    --btn-review:#3a86ff; --btn-listen:#1971c2; --btn-mic-bg:#d9f7e3; --btn-mic-ink:#0b6e3f;
+    --btn-mic-on:#1f9d63; --btn-selfpass:#0b8a8a; --btn-selffail:#7048e8;
+    --btn-known-bg:#ffe0e6; --btn-known-ink:#b0234a; --btn-known-line:#ff8fab;
+    --btn-hint:#f5a623; --btn-hint-ink:#3a2a00; --btn-share:#ffc531; --btn-share-ink:#231a02;
+    --btn-gray-bg:#e9eef2; --btn-gray-ink:#44586a; --btn-gray-line:#c3d0db;
+    --btn-danger-bg:#fff0f0; --btn-danger-ink:#c92a2a; --btn-danger:#e03131;
+    --btn-skip-bg:#e7e2ff; --btn-skip-ink:#574b9e; --btn-skip-line:#bdb2f2;
+    --btn-prev-bg:#e3ecf5; --btn-prev-ink:#3d5a80; --btn-prev-line:#a9c2dc;
+    --btn-report:#7048e8; --btn-list:#4a6fa5; --btn-update:#1098ad; --btn-how:#9c6644;
+    --btn-modal-reset:#4c5fd5; --btn-locked-bg:#dfe7ee; --btn-locked-ink:#6b7f92;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --btn-mic-bg:#1e4636; --btn-mic-ink:#5bd99a;
+      --btn-known-bg:#4a1f2e; --btn-known-ink:#ffb3c6; --btn-known-line:#8a3a52;
+      --btn-gray-bg:#2c3a47; --btn-gray-ink:#c7d5e0; --btn-gray-line:#43586b;
+      --btn-danger-bg:#4a2020; --btn-danger-ink:#ff9d94;
+      --btn-skip-bg:#2e2a52; --btn-skip-ink:#c5bdf5; --btn-skip-line:#574b9e;
+      --btn-prev-bg:#22344a; --btn-prev-ink:#a9c2dc; --btn-prev-line:#3d5a80;
+      --btn-report:#b197fc; --btn-locked-bg:#33465e; --btn-locked-ink:#9db4cc;
+    }
+  }
+  /* 主要前進：下一個/下一題/開始學/開始練習/再練一次 */
+  .btn:not(.ghost):not(.listen):not(.warm):not(.mic){
+    background:var(--btn-advance);color:#ffffff;background-image:none;animation:none;}
+  /* 小考入口：深洋紅 */
+  #btn-start-quiz,#btn-to-quiz,#btn-done-quiz,.btn.is-quiz{
+    background:var(--btn-quiz);color:#ffffff;background-image:none;animation:none;}
+  /* 闖下一關/學下一批：淺洋紅（與小考同家族、深淺可分） */
+  #btn-start-advance,#btn-advance-after-session,#btn-advance-after-quiz,
+  #btn-done-advance,#btn-qd-advance,#btn-start-learn.is-advance{
+    background:var(--btn-nextlevel);color:#ffffff;background-image:none;animation:none;}
+  /* 開始複習：天空藍 */
+  #btn-start-review{background:var(--btn-review);color:#ffffff;background-image:none;animation:none;}
+  /* 聽發音/再聽一次：藍 */
+  .btn.listen{background:var(--btn-listen);color:#ffffff;background-image:none;animation:none;}
+  /* 我唸唸看：淺綠；錄音中實心綠 */
+  .btn.mic{background:var(--btn-mic-bg);color:var(--btn-mic-ink);
+    border:2.5px solid var(--btn-mic-on);background-image:none;animation:none;}
+  .btn.mic.listening{background:var(--btn-mic-on);color:#ffffff;}
+  /* 我唸對了：青綠 */
+  .btn[data-act="self-pass"],.btn[data-qpass]{
+    background:var(--btn-selfpass);color:#ffffff;border:none;background-image:none;animation:none;}
+  /* 還不熟/我唸錯了：紫 */
+  .btn[data-act="self-fail"],.btn[data-qfail]{
+    background:var(--btn-selffail);color:#ffffff;border:none;background-image:none;animation:none;}
+  /* 本來就會，跳過：粉紅 */
+  .known-link{background:var(--btn-known-bg);color:var(--btn-known-ink);
+    border:2px solid var(--btn-known-line);border-radius:99px;}
+  #btn-modal-known{background:#d6336c;color:#ffffff;border:none;background-image:none;animation:none;}
+  /* 提示/看提示：琥珀黃 */
+  #btn-hint,#btn-quiz-hint{background:var(--btn-hint);color:var(--btn-hint-ink);
+    background-image:none;animation:none;}
+  /* 傳給爸爸：黃（鎖定時下方灰色規則蓋過） */
+  #btn-share-home,#btn-share-done,#btn-share-done2,#btn-done-share,#btn-qd-share,
+  #btn-sum-share,#btn-share-result{
+    background:var(--btn-share);color:var(--btn-share-ink);background-image:none;animation:none;}
+  /* 返回/練習首頁/設定/關閉/回首頁：灰 */
+  .back-btn,.hub-link,#btn-settings,#btn-goto-settings,#btn-modal-close,#btn-sum-close,
+  #btn-to-home,#btn-to-home2,#btn-done-home,#btn-qd-home,#btn-result-home{
+    background:var(--btn-gray-bg);color:var(--btn-gray-ink);
+    border:2px solid var(--btn-gray-line);background-image:none;animation:none;}
+  /* 詞表：霧藍；加入主畫面步驟：咖啡；檢查更新：青 */
+  #btn-goto-list{background:var(--btn-list);color:#ffffff;border:none;}
+  #btn-hs-how{background:var(--btn-how);color:#ffffff;background-image:none;animation:none;}
+  #btn-check-update{background:var(--btn-update);color:#ffffff;border:none;
+    background-image:none;animation:none;}
+  /* 看今天的報告：紫字連結 */
+  .report-link{color:var(--btn-report);}
+  /* 跳過/先跳過：薰衣草；上一個：灰藍 */
+  #btn-skip,.skip-link,.sess-foot .btn.ghost[data-next]{
+    background:var(--btn-skip-bg);color:var(--btn-skip-ink);
+    border:2px solid var(--btn-skip-line);background-image:none;animation:none;}
+  .skip-link{border-radius:99px;}
+  .btn[data-prev]{background:var(--btn-prev-bg);color:var(--btn-prev-ink);
+    border:2px solid var(--btn-prev-line);background-image:none;animation:none;}
+  /* 彈窗重新練習這個詞：靛藍 */
+  #btn-modal-reset{background:var(--btn-modal-reset);color:#ffffff;border:none;
+    background-image:none;animation:none;}
+  /* 清除進度：淺紅底紅字；二次確認實心紅 */
+  .danger-btn{background:var(--btn-danger-bg);color:var(--btn-danger-ink);
+    border:2px solid var(--btn-danger);}
+  .danger-btn.armed{background:var(--btn-danger);color:#ffffff;}
+  /* 設定 stepper：減 淺玫瑰、加 綠 */
+  #step-minus{background:#ffe3e3;color:#c92a2a;border:2px solid #ffa8a8;}
+  #step-plus{background:#2f9e44;color:#ffffff;border:none;}
+  @media (prefers-color-scheme: dark){
+    #step-minus{background:#4a2020;color:#ff9d94;border-color:#8a3a3a;}
+  }
+  /* 設定選項 chips：粉彩輪替，選中實心同色系＋白字，一眼看出選哪個 */
+  .chip:nth-child(6n+1){background:#ffe3ec;color:#a4133c;}
+  .chip:nth-child(6n+2){background:#ffe9c7;color:#9a5b00;}
+  .chip:nth-child(6n+3){background:#fff3b0;color:#7a6200;}
+  .chip:nth-child(6n+4){background:#d9f2e3;color:#0f6b3c;}
+  .chip:nth-child(6n+5){background:#d6efff;color:#14568a;}
+  .chip:nth-child(6n+6){background:#e7e2ff;color:#4a3f8f;}
+  .chip.on{color:#ffffff;border-color:transparent;box-shadow:none;}
+  .chip.on:nth-child(6n+1){background:#d63d7f;}
+  .chip.on:nth-child(6n+2){background:#e07b00;}
+  .chip.on:nth-child(6n+3){background:#c9a100;}
+  .chip.on:nth-child(6n+4){background:#178a54;}
+  .chip.on:nth-child(6n+5){background:#1b7fc1;}
+  .chip.on:nth-child(6n+6){background:#7158c4;}
+  @media (prefers-color-scheme: dark){
+    .chip:nth-child(6n+1){background:#4a1f2e;color:#ffb3c6;}
+    .chip:nth-child(6n+2){background:#4a3410;color:#ffd8a8;}
+    .chip:nth-child(6n+3){background:#4a4210;color:#ffec99;}
+    .chip:nth-child(6n+4){background:#1e4636;color:#8ce8b5;}
+    .chip:nth-child(6n+5){background:#1d3a52;color:#8fd0f5;}
+    .chip:nth-child(6n+6){background:#2e2a52;color:#c5bdf5;}
+  }
+  /* 選項按鈕：粉彩輪替；答對實心綠、答錯淺紅 */
+  .opt-btn:nth-child(4n+1){background:#ffe3ec;}
+  .opt-btn:nth-child(4n+2){background:#d9f2e3;}
+  .opt-btn:nth-child(4n+3){background:#d6efff;}
+  .opt-btn:nth-child(4n+4){background:#fff1cf;}
+  @media (prefers-color-scheme: dark){
+    .opt-btn:nth-child(4n+1){background:#4a1f2e;}
+    .opt-btn:nth-child(4n+2){background:#1e4636;}
+    .opt-btn:nth-child(4n+3){background:#1d3a52;}
+    .opt-btn:nth-child(4n+4){background:#4a3a12;}
+  }
+  .opt-btn.right{background:#22b573;color:#ffffff;}
+  .opt-btn.wrong,.opt-btn.wrongpick{background:#ffe0e0;color:#c62828;}
+  @media (prefers-color-scheme: dark){
+    .opt-btn.wrong,.opt-btn.wrongpick{background:#4a2020;color:#ff9d94;}
+  }
+  /* 英文字母大小寫開始鈕：大寫珊瑚橘、小寫藍，同畫面可分 */
+  .btn[data-start="lower"]{background:var(--btn-listen);color:#ffffff;}
+  /* 禁用/鎖定：一律灰色，不被功能色蓋掉 */
+  button.btn:disabled,.btn.share-locked{
+    background:var(--btn-locked-bg) !important;color:var(--btn-locked-ink) !important;
+    border-color:transparent !important;box-shadow:none;opacity:1;cursor:default;}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -621,7 +765,7 @@ window.APP_VERSION = 29;
         <button class="icon-btn" id="btn-goto-settings">設定</button>
       </div>
     </div>
-    <div class="version-line"><span class="version-pill">第 <span class="app-ver">29</span> 版</span></div>
+    <div class="version-line"><span class="version-pill">第 <span class="app-ver">30</span> 版</span></div>
 
     <div class="hs-banner" id="hs-banner">
       <b>想把練習放上主畫面？</b>
@@ -721,7 +865,7 @@ window.APP_VERSION = 29;
     </div>
     <div class="set-card">
       <h2>版本</h2>
-      <p>現在是第 <span class="app-ver">29</span> 版。有新版的時候，從主畫面打開會自動更新到最新版，不會停在舊的。</p>
+      <p>現在是第 <span class="app-ver">30</span> 版。有新版的時候，從主畫面打開會自動更新到最新版，不會停在舊的。</p>
       <button class="btn small ghost" id="btn-check-update" style="width:100%;">檢查有沒有新版</button>
     </div>
     <div class="set-card">
