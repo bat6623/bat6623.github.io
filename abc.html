@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="app-version" content="6" />
+<meta name="app-version" content="7" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -15,7 +15,7 @@
    都用 cache:"no-store" 抓一次伺服器上的最新版 HTML 來比版號；
    伺服器版號比較新，就帶著 ?_v=新版號 重新載入。抓不到或比不出來
    就安靜跳過，不打擾練習。 */
-window.APP_VERSION = 6;
+window.APP_VERSION = 7;
 (function(){
   var lastCheck = 0;
   function currentBust(){
@@ -292,7 +292,7 @@ window.APP_VERSION = 6;
       <h1>認識英文字母 <span class="abc-deco abc-font"><span class="c1">A</span><span class="c2">B</span><span class="c3">C</span><span class="c4">!</span></span></h1>
       <button class="icon-btn" id="btn-settings">設定</button>
     </div>
-    <div class="version-line"><span class="version-pill">第 <span class="app-ver">6</span> 版</span></div>
+    <div class="version-line"><span class="version-pill">第 <span class="app-ver">7</span> 版</span></div>
     <div id="mode-cards"></div>
     <button class="btn warm share-big" id="btn-share-home">三個都練完才能傳給爸爸</button>
     <p class="home-note">每天把 26 個字母唸一遍，大小寫分開練。三個練習都練完，回練習首頁一次傳給爸爸。</p>
@@ -332,7 +332,7 @@ window.APP_VERSION = 6;
     </div>
     <div class="set-card">
       <h2>更新到最新版</h2>
-      <p id="update-line">現在是第 6 版。</p>
+      <p id="update-line">現在是第 7 版。</p>
       <button class="btn ghost" id="btn-check-update" style="width:100%;">檢查更新</button>
     </div>
     <div class="set-card">
@@ -399,31 +399,35 @@ function modeName(mode){ return mode === "upper" ? "大寫字母" : "小寫字�
    多個候選結果（alternatives）照順序看，第一個能下判斷的為準：
    辨識引擎最有把握的那個若是別的字母，就不被後面的猜測翻案。 */
 /* JUDGE-BEGIN */
+/* 第 7 版補齊：en-US 辨識聽單字母常寫成的其他字（D 最常被寫成
+   "the"，之前清單沒有，怎麼唸都過不了）。補的寫法都確認過不屬於
+   其他字母，押韻家族互混仍判錯。台灣小朋友發音：V 常唸成 we、
+   G 唸成 ji、U 唸成 yu，也一併接受。 */
 var ACCEPT = {
-  A:["a","ay","eh"],
+  A:["a","ay","eh","hey"],
   B:["b","bee","be"],
-  C:["c","see","sea"],
-  D:["d","dee"],
-  E:["e","ee"],
+  C:["c","see","sea","cee"],
+  D:["d","dee","the","de","di"],
+  E:["e","ee","yee"],
   F:["f","ef","eff"],
-  G:["g","gee","jee"],
-  H:["h","aitch"],
-  I:["i","eye","aye"],
+  G:["g","gee","jee","ji"],
+  H:["h","aitch","haitch","age"],
+  I:["i","eye","aye","ai"],
   J:["j","jay"],
-  K:["k","kay","okay"],
-  L:["l","el","ell"],
+  K:["k","kay","okay","ok"],
+  L:["l","el","ell","elle"],
   M:["m","em","am"],
-  N:["n","en","in"],
+  N:["n","en","in","an"],
   O:["o","oh","owe"],
   P:["p","pee","pea"],
   Q:["q","cue","queue"],
   R:["r","are","ar"],
   S:["s","ess"],
   T:["t","tee","tea"],
-  U:["u","you","yew"],
-  V:["v","vee"],
+  U:["u","you","yew","yu"],
+  V:["v","vee","we"],
   W:["w","doubleu","doubleyou"],
-  X:["x","ex"],
+  X:["x","ex","axe"],
   Y:["y","why","wye"],
   Z:["z","zee","zed"]
 };
@@ -683,6 +687,12 @@ function praise(root, msg){
   var p = root.querySelector("[data-praise]");
   if(p){ p.innerHTML = '<span class="star">★</span> ' + msg; p.classList.add("on"); }
 }
+/* 判錯／聽不清楚時把辨識到的文字秀出來，家長才看得出被聽成什麼
+   （例如 D 被聽成 the）。只秀把握度最高的第一個候選，沒聽到就不秀。 */
+function heardNote(r){
+  var t = ((r && r.text) || "").split(" / ")[0].trim();
+  return t ? "我聽到的是「" + esc(t) + "」喔。" : "";
+}
 function esc(s){
   return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 }
@@ -796,7 +806,7 @@ function cardMic(root, btn, item, onPass, isCurrent){
         if(window.burstOver) burstOver(root.querySelector(".card") || root, 16);
         if(onPass) onPass();
       } else if(r.verdict === "wrong"){
-        praise(root, "差一點點，這個字母唸「" + item.L + "」。先聽一次，再大聲唸唸看！");
+        praise(root, "差一點點，這個字母唸「" + item.L + "」。" + heardNote(r) + "先聽一次，再大聲唸唸看！");
         speakLetter(item);
         showSelf(root);
       } else if(r.err === "not-allowed" || r.err === "service-not-allowed" || r.err === "audio-capture"){
@@ -804,7 +814,7 @@ function cardMic(root, btn, item, onPass, isCurrent){
         speakLetter(item);
         showSelf(root);
       } else {
-        praise(root, "沒有聽清楚，再大聲一點唸一次！");
+        praise(root, "沒有聽清楚。" + heardNote(r) + "再大聲一點唸一次！");
         showSelf(root);
       }
     });
@@ -1062,7 +1072,7 @@ function renderQuizQ(){
         if(r.verdict === "pass"){
           finishSpeak(true, "唸對了！你好棒！");
         } else if(r.verdict === "wrong"){
-          finishSpeak(false, "差一點點，這個字母唸「" + q.L + "」，聽一次它的發音。");
+          finishSpeak(false, "差一點點，這個字母唸「" + q.L + "」。" + heardNote(r) + "聽一次它的發音。");
         } else {
           attempts++;
           if(r.err === "not-allowed" || r.err === "service-not-allowed" || r.err === "audio-capture"){
@@ -1070,11 +1080,11 @@ function renderQuizQ(){
             speakLetter(item);
             showSelf(body);
           } else if(attempts >= 2){
-            praise(body, "沒有聽清楚，沒關係。跟著唸一次，再自己按下面。");
+            praise(body, "沒有聽清楚，沒關係。" + heardNote(r) + "跟著唸一次，再自己按下面。");
             speakLetter(item);
             showSelf(body);
           } else {
-            praise(body, "沒有聽清楚，再大聲一點唸一次！");
+            praise(body, "沒有聽清楚。" + heardNote(r) + "再大聲一點唸一次！");
           }
         }
       });
