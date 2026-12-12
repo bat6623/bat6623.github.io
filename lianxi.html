@@ -71,6 +71,48 @@
   .share-btn:active{transform:scale(.97);filter:brightness(1.05);}
   .share-btn:disabled{background:#dfe7ee;color:#6b7f92;box-shadow:none;cursor:default;transform:none;}
   .share-note{font-size:17px;color:var(--ink2);font-weight:800;margin:12px 4px 0;line-height:1.55;}
+  .ghost-btn{width:100%;min-height:60px;margin-top:16px;border:2.5px solid var(--line);border-radius:22px;
+    background:var(--surface);color:var(--ink);font-size:21px;font-weight:900;font-family:inherit;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+    transition:transform .18s cubic-bezier(.34,1.56,.64,1),filter .12s ease;}
+  .ghost-btn:active{transform:scale(.97);filter:brightness(1.03);}
+  .hist-head{display:flex;align-items:center;gap:12px;margin:14px 0 4px;}
+  .back-btn{flex:none;min-height:52px;padding:0 20px;border:2.5px solid var(--line);border-radius:99px;
+    background:var(--surface);color:var(--ink);font-size:18px;font-weight:900;font-family:inherit;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+  .back-btn:active{transform:scale(.96);}
+  .hist-head h1{font-size:27px;font-weight:900;margin:0;color:var(--accent);}
+  .hist-sub{font-size:16px;color:var(--ink2);font-weight:700;margin:6px 2px 0;line-height:1.55;}
+  .backup-row{display:flex;gap:10px;margin-top:16px;}
+  .backup-row .ghost-btn{margin-top:0;font-size:18px;min-height:56px;padding:0 6px;}
+  .import-box{margin-top:14px;background:var(--surface);border-radius:24px;padding:18px;
+    box-shadow:var(--shadow);}
+  .import-box .t{font-size:19px;font-weight:900;}
+  .import-box .d{font-size:15px;color:var(--ink2);font-weight:700;margin-top:4px;line-height:1.55;}
+  .import-text{width:100%;min-height:84px;margin-top:12px;border:2px solid var(--line);border-radius:16px;
+    background:var(--bg);color:var(--ink);font-size:14px;font-family:inherit;padding:12px;resize:vertical;
+    box-sizing:border-box;}
+  .import-file{margin-top:12px;font-size:16px;font-weight:700;color:var(--ink2);max-width:100%;}
+  .confirm-box{margin-top:14px;border:2.5px solid var(--danger);border-radius:20px;padding:16px;
+    background:var(--surface);font-size:16px;font-weight:800;line-height:1.6;}
+  .confirm-row{display:flex;gap:10px;margin-top:12px;}
+  .confirm-row button{flex:1;min-height:54px;border-radius:18px;font-size:18px;font-weight:900;
+    font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+  .btn-danger{border:2.5px solid var(--danger);background:var(--surface);color:var(--danger);}
+  .btn-cancel{border:2.5px solid var(--line);background:var(--surface);color:var(--ink);}
+  .hist-day{display:block;width:100%;text-align:left;margin-top:14px;background:var(--surface);
+    border:none;border-radius:26px;padding:20px 22px;box-shadow:var(--shadow);cursor:pointer;
+    font-family:inherit;color:var(--ink);-webkit-tap-highlight-color:transparent;touch-action:manipulation;}
+  .hist-day:active{filter:brightness(1.03);}
+  .hist-date{font-size:22px;font-weight:900;}
+  .hist-date .chev{float:right;color:var(--ink2);font-size:18px;}
+  .hist-sum{font-size:16.5px;font-weight:700;color:var(--ink2);line-height:1.65;margin-top:6px;}
+  .hist-sum b{color:var(--ink);}
+  .hist-detail{margin-top:14px;border-top:2px solid var(--line);padding-top:12px;}
+  .hist-detail pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:inherit;
+    font-size:16px;font-weight:700;line-height:1.65;color:var(--ink);}
+  .hist-empty{margin-top:20px;background:var(--surface);border-radius:26px;padding:28px 22px;
+    box-shadow:var(--shadow);text-align:center;font-size:18px;font-weight:800;color:var(--ink2);line-height:1.6;}
   .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(16px);
     background:var(--ink);color:var(--bg);font-size:16px;font-weight:800;padding:13px 22px;
     border-radius:99px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.25s;
@@ -85,6 +127,7 @@
 </head>
 <body>
 <div class="wrap">
+<div id="view-home">
   <div class="head">
     <h1>今天要先練哪一個？</h1>
     <p>三個都練完就很棒了！</p>
@@ -142,7 +185,37 @@
     <p class="share-note" id="share-note">三個都練完才能傳給爸爸</p>
   </div>
 
+  <button class="ghost-btn" id="btn-history">📚 學習紀錄</button>
+
   <div class="foot-note">三個練習的進度都存在這支手機上</div>
+</div>
+
+<div id="view-history" style="display:none">
+  <div class="hist-head">
+    <button class="back-btn" id="btn-history-back">← 首頁</button>
+    <h1>📚 學習紀錄</h1>
+  </div>
+  <p class="hist-sub">每一天的練習都記在這裡，點日期可以看那天的完整報告。換手機或怕紀錄不見，先匯出備份收好。</p>
+  <div class="backup-row">
+    <button class="ghost-btn" id="btn-export">⬇️ 匯出備份</button>
+    <button class="ghost-btn" id="btn-copy-backup">📋 複製備份文字</button>
+  </div>
+  <div class="import-box">
+    <div class="t">匯入還原</div>
+    <div class="d">把之前匯出的備份文字貼上來，或選備份檔案，還原三個練習的進度與紀錄。還原會覆蓋目前的進度，按下後會再跟你確認一次。</div>
+    <textarea class="import-text" id="import-text" placeholder="把備份文字貼在這裡"></textarea>
+    <input class="import-file" type="file" id="import-file" accept=".json,application/json,text/plain" />
+    <button class="ghost-btn" id="btn-import">匯入還原</button>
+    <div class="confirm-box" id="import-confirm" style="display:none">
+      <div id="import-confirm-text"></div>
+      <div class="confirm-row">
+        <button class="btn-danger" id="btn-import-yes">確定還原</button>
+        <button class="btn-cancel" id="btn-import-no">取消</button>
+      </div>
+    </div>
+  </div>
+  <div id="history-list"></div>
+</div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -353,25 +426,26 @@ function allPracticeStatus(){
     });
     return c;
   }
-  function wordSection(s, masteredLabel, isDazi){
-    var lg = obj(obj(s && s.log)[todayStr()]);
+  function wordSection(s, masteredLabel, isDazi, dateStr){
+    var dayWord = (!dateStr || dateStr === todayStr()) ? "今天" : "這天";
+    var lg = obj(obj(s && s.log)[dateStr || todayStr()]);
     var nw = arr(lg.nw), rv = obj(lg.rv), ms = arr(lg.ms);
     var c = wordCounts(s, isDazi);
     var lines = [];
     if(nw.length){
-      lines.push("今天新學的詞（共 " + nw.length + " 個）：");
+      lines.push(dayWord + "新學的詞（共 " + nw.length + " 個）：");
       lines.push(nw.join("、"));
-    } else lines.push("今天新學的詞：沒有");
+    } else lines.push(dayWord + "新學的詞：沒有");
     lines.push("");
     var rvKeys = Object.keys(rv);
     if(rvKeys.length){
-      lines.push("今天複習的詞：");
+      lines.push(dayWord + "複習的詞：");
       lines.push(rvKeys.map(function(w){ return w + (rv[w] ? " ✓" : " ✗"); }).join("、"));
       var stuck = rvKeys.filter(function(w){ return !rv[w]; });
       lines.push(stuck.length ? ("還不熟、明天會再複習的詞：" + stuck.join("、")) : "複習的詞都答對了。");
-    } else lines.push("今天複習的詞：沒有");
+    } else lines.push(dayWord + "複習的詞：沒有");
     lines.push("");
-    lines.push(ms.length ? ("今天新學會的詞：" + ms.join("、")) : "今天新學會的詞：沒有");
+    lines.push(ms.length ? (dayWord + "新學會的詞：" + ms.join("、")) : dayWord + "新學會的詞：沒有");
     var quizRounds = arr(lg.quizRounds).slice();
     if(lg.quiz) quizRounds.push(lg.quiz);
     quizRounds = quizRounds.filter(function(rz){ return quizOk(rz); });
@@ -386,8 +460,9 @@ function allPracticeStatus(){
       " 個、本來就會 " + c.known + " 個（全部共 " + TOTAL + " 個詞）");
     return lines.join("\n");
   }
-  function abcSection(s){
-    var day = obj(obj(s && s.days)[todayStr()]);
+  function abcSection(s, dateStr){
+    var isToday = !dateStr || dateStr === todayStr();
+    var day = obj(obj(s && s.days)[dateStr || todayStr()]);
     var lines = [];
     [["upper","大寫字母"],["lower","小寫字母"]].forEach(function(pair){
       var mode = pair[0], map = obj(s && s[mode]), mastered = 0, learning = [];
@@ -397,8 +472,9 @@ function allPracticeStatus(){
       });
       var today = obj(day[mode]);
       var parts = ["已學會 " + mastered + "/26"];
-      parts.push(quizOk(today.quiz) ? "今天練完了" :
-        (today.learned ? "今天學完了，小考還沒做" : "今天還沒練"));
+      parts.push(quizOk(today.quiz) ? (isToday ? "今天練完了" : "練完了") :
+        (today.learned ? (isToday ? "今天學完了，小考還沒做" : "學完了，小考還沒做") :
+          (isToday ? "今天還沒練" : "沒練")));
       if(quizOk(today.quiz))
         parts.push("小考答對 " + today.quiz.score + "/" + today.quiz.total);
       lines.push(pair[1] + "：" + parts.join("，"));
@@ -406,19 +482,20 @@ function allPracticeStatus(){
     });
     return lines.join("\n");
   }
-  function buildCombinedReport(){
+  function buildCombinedReport(dateStr){
+    var d = dateStr || todayStr();
     return [
       "我的練習報告",
-      fmtDate(todayStr()),
+      fmtDate(d),
       "",
       "【認詞練習】",
-      wordSection(readRawState("renziWordV1"), "已學會", false),
+      wordSection(readRawState("renziWordV1"), "已學會", false, d),
       "",
       "【打字練習】",
-      wordSection(readRawState("daziV1"), "已會打", true),
+      wordSection(readRawState("daziV1"), "已會打", true, d),
       "",
       "【英文字母練習】",
-      abcSection(readRawState("abcV1"))
+      abcSection(readRawState("abcV1"), d)
     ].join("\n");
   }
   var toastTimer = null;
@@ -430,9 +507,9 @@ function allPracticeStatus(){
     if(toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function(){ t.classList.remove("on"); }, 2600);
   }
-  function copyReport(text){
-    function copied(){ toast("已經複製好了！去 LINE 把它貼給爸爸。"); }
-    function failed(){ toast("複製失敗，請把報告拍下來傳給爸爸。"); }
+  function copyText(text, okMsg, failMsg){
+    function copied(){ toast(okMsg); }
+    function failed(){ toast(failMsg); }
     function legacyCopy(){
       try{
         var ta = document.createElement("textarea");
@@ -456,11 +533,11 @@ function allPracticeStatus(){
     if(navigator.share){
       navigator.share({title:"我的練習報告", text:text}).catch(function(err){
         if(err && err.name === "AbortError") return; /* 使用者自己取消 */
-        copyReport(text);
+        copyText(text, "已經複製好了！去 LINE 把它貼給爸爸。", "複製失敗，請把報告拍下來傳給爸爸。");
       });
       return;
     }
-    copyReport(text);
+    copyText(text, "已經複製好了！去 LINE 把它貼給爸爸。", "複製失敗，請把報告拍下來傳給爸爸。");
   }
   function renderShareGate(){
     var btn = el("btn-share-all"), note = el("share-note");
@@ -476,11 +553,262 @@ function allPracticeStatus(){
       btn.addEventListener("click", shareCombined);
     }
   }
+  /* ================= 學習紀錄＋備份（2026-12-12 家長要求保留每次紀錄） =================
+     紀錄頁讀三個工具 log/days 的日期聯集，點日期展開那天的合併報告；
+     匯出把三個 storage key 原始內容打包成 JSON（下載檔案，複製文字備援），
+     匯入先驗證格式、再兩段確認才覆寫，只動這三個 key。 */
+  var BACKUP_KEYS = ["renziWordV1", "daziV1", "abcV1"];
+  var BACKUP_NAMES = { renziWordV1:"認詞練習", daziV1:"打字練習", abcV1:"英文字母練習" };
+  function esc(s){
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;");
+  }
+  function readRawStatus(key){
+    var raw = null;
+    try{ raw = localStorage.getItem(key); }catch(e){}
+    if(raw == null) return { present:false, corrupt:false, state:null, raw:null };
+    try{
+      var s = JSON.parse(raw);
+      if(s && typeof s === "object" && !Array.isArray(s))
+        return { present:true, corrupt:false, state:s, raw:raw };
+    }catch(e){}
+    return { present:true, corrupt:true, state:null, raw:raw };
+  }
+  function quizRoundsOf(lg){
+    var rounds = arr(lg && lg.quizRounds).slice();
+    if(lg && lg.quiz) rounds.push(lg.quiz);
+    return rounds.filter(function(rz){ return quizOk(rz); });
+  }
+  function wordDaySummary(status, dateStr){
+    if(status.corrupt) return "資料異常";
+    var lg = status.state ? obj(status.state.log)[dateStr] : null;
+    if(!lg || typeof lg !== "object" || Array.isArray(lg)) return "沒練";
+    var nw = arr(lg.nw).length;
+    var rounds = quizRoundsOf(lg);
+    var active = nw > 0 || arr(lg.ms).length > 0 || arr(lg.typed).length > 0 ||
+      arr(lg.mastered).length > 0 || Object.keys(obj(lg.rv)).length > 0 || rounds.length > 0;
+    if(!active) return "沒練";
+    var parts = ["新學 " + nw + " 詞"];
+    parts.push(rounds.length
+      ? "小考 " + rounds.map(function(rz){ return rz.score + "/" + rz.total; }).join("、")
+      : "小考還沒做");
+    return parts.join(" · ");
+  }
+  function abcDaySummary(status, dateStr){
+    if(status.corrupt) return "資料異常";
+    var day = status.state ? obj(status.state.days)[dateStr] : null;
+    if(!day || typeof day !== "object" || Array.isArray(day)) return "沒練";
+    function modePart(mode, label){
+      var m = obj(day[mode]);
+      if(quizOk(m.quiz)) return label + "小考 " + m.quiz.score + "/" + m.quiz.total;
+      if(m.learned) return label + "學完未考";
+      return label + "沒練";
+    }
+    var up = modePart("upper", "大寫"), lo = modePart("lower", "小寫");
+    if(up === "大寫沒練" && lo === "小寫沒練") return "沒練";
+    return up + " · " + lo;
+  }
+  function collectHistory(){
+    var renzi = readRawStatus("renziWordV1"),
+        dazi = readRawStatus("daziV1"),
+        abc = readRawStatus("abcV1");
+    var seen = {}, dates = [];
+    function addDates(map){
+      Object.keys(obj(map)).forEach(function(d){
+        if(/^\d{4}-\d{2}-\d{2}$/.test(d) && !seen[d]){ seen[d] = 1; dates.push(d); }
+      });
+    }
+    if(renzi.state) addDates(renzi.state.log);
+    if(dazi.state) addDates(dazi.state.log);
+    if(abc.state) addDates(abc.state.days);
+    dates.sort().reverse();
+    return dates.map(function(d){
+      return { date:d,
+        renzi:wordDaySummary(renzi, d),
+        dazi:wordDaySummary(dazi, d),
+        abc:abcDaySummary(abc, d) };
+    });
+  }
+  function renderHistory(){
+    var list = el("history-list");
+    if(!list) return;
+    var days = [];
+    try{ days = collectHistory(); }catch(e){ days = []; }
+    if(!days.length){
+      list.innerHTML = '<div class="hist-empty">還沒有學習紀錄<br>練完第一天，紀錄就會出現在這裡。</div>';
+      return;
+    }
+    list.innerHTML = days.map(function(day){
+      return '<button class="hist-day" data-hist-date="' + day.date + '">' +
+        '<div class="hist-date">' + esc(fmtDate(day.date)) +
+          (day.date === todayStr() ? "（今天）" : "") +
+          '<span class="chev">▾</span></div>' +
+        '<div class="hist-sum"><b>認詞</b>　' + esc(day.renzi) + "<br>" +
+        "<b>打字</b>　" + esc(day.dazi) + "<br>" +
+        "<b>英文字母</b>　" + esc(day.abc) + "</div>" +
+        '<div class="hist-detail" style="display:none"><pre></pre></div>' +
+        "</button>";
+    }).join("");
+    Array.prototype.forEach.call(list.querySelectorAll("[data-hist-date]"), function(btn){
+      btn.addEventListener("click", function(){
+        var detail = btn.querySelector(".hist-detail");
+        var pre = btn.querySelector("pre");
+        if(!detail || !pre) return;
+        if(detail.style.display === "none"){
+          if(!pre.textContent) pre.textContent = buildCombinedReport(btn.getAttribute("data-hist-date"));
+          detail.style.display = "block";
+        } else detail.style.display = "none";
+      });
+    });
+  }
+  function showView(which){
+    var home = el("view-home"), hist = el("view-history");
+    if(home) home.style.display = which === "history" ? "none" : "";
+    if(hist) hist.style.display = which === "history" ? "" : "none";
+    if(which === "history") renderHistory();
+    try{ window.scrollTo(0, 0); }catch(e){}
+  }
+  function buildBackup(){
+    var data = {};
+    BACKUP_KEYS.forEach(function(k){
+      var raw = null;
+      try{ raw = localStorage.getItem(k); }catch(e){}
+      data[k] = raw; /* 原始內容原樣打包，壞資料也照原樣，不編造 */
+    });
+    return { format:"ponyo-practice-backup", version:1,
+      exportedAt:new Date().toISOString(), data:data };
+  }
+  function backupText(){ return JSON.stringify(buildBackup(), null, 2); }
+  function exportBackup(){
+    var text = backupText();
+    var name = "ponyo-practice-backup-" + todayStr() + ".json";
+    try{
+      if(typeof Blob === "undefined" || typeof URL === "undefined" || !URL.createObjectURL)
+        throw new Error("no-download");
+      var url = URL.createObjectURL(new Blob([text], {type:"application/json"}));
+      var a = document.createElement("a");
+      a.href = url; a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 4000);
+      toast("備份檔開始下載了，記得收好。如果沒看到檔案，改按「複製備份文字」。");
+    }catch(e){
+      copyText(text, "這個瀏覽器不能下載檔案，備份文字已經複製好了，貼到備忘錄收好。",
+        "匯出失敗，請再試一次。");
+    }
+  }
+  function validateBackup(text){
+    var parsed = null;
+    try{ parsed = JSON.parse(text); }catch(e){
+      return { ok:false, error:"這不是備份文字（讀不懂的內容），沒有還原。" };
+    }
+    if(!parsed || typeof parsed !== "object" || Array.isArray(parsed) ||
+       parsed.format !== "ponyo-practice-backup" ||
+       !parsed.data || typeof parsed.data !== "object" || Array.isArray(parsed.data))
+      return { ok:false, error:"這不是波妞練習的備份，沒有還原。" };
+    var entries = {}, found = 0;
+    for(var i = 0; i < BACKUP_KEYS.length; i++){
+      var k = BACKUP_KEYS[i];
+      if(!(k in parsed.data)) continue;
+      var v = parsed.data[k];
+      if(v == null){ entries[k] = null; continue; }
+      var raw = typeof v === "string" ? v : JSON.stringify(v);
+      var inner = null;
+      try{ inner = JSON.parse(raw); }catch(e){}
+      if(!inner || typeof inner !== "object" || Array.isArray(inner))
+        return { ok:false, error:"備份裡「" + BACKUP_NAMES[k] + "」的資料壞掉了，沒有還原。" };
+      entries[k] = raw; found++;
+    }
+    if(!found) return { ok:false, error:"備份裡沒有任何練習紀錄，沒有還原。" };
+    return { ok:true, entries:entries,
+      exportedAt: typeof parsed.exportedAt === "string" ? parsed.exportedAt : "" };
+  }
+  var pendingImport = null;
+  function requestImport(){
+    var ta = el("import-text");
+    var text = ta ? String(ta.value || "").trim() : "";
+    if(!text){ toast("先把備份文字貼上來，或選備份檔案。"); return; }
+    var v = validateBackup(text);
+    if(!v.ok){ pendingImport = null; toast(v.error); return; }
+    pendingImport = v;
+    var lines = BACKUP_KEYS.filter(function(k){ return k in v.entries; }).map(function(k){
+      return v.entries[k] == null
+        ? "・" + BACKUP_NAMES[k] + "：備份裡沒有，會清掉目前的"
+        : "・" + BACKUP_NAMES[k] + "：用備份覆蓋目前的";
+    });
+    var when = v.exportedAt ? "（匯出時間 " + v.exportedAt.slice(0, 10) + "）" : "";
+    var box = el("import-confirm"), txt = el("import-confirm-text");
+    if(txt) txt.textContent = "確定要還原嗎" + when + "？目前的進度會被覆蓋，沒辦法復原。\n" + lines.join("\n");
+    if(box) box.style.display = "block";
+  }
+  function applyImport(){
+    if(!pendingImport) return;
+    var entries = pendingImport.entries;
+    pendingImport = null;
+    try{
+      BACKUP_KEYS.forEach(function(k){
+        if(!(k in entries)) return;
+        if(entries[k] == null) localStorage.removeItem(k);
+        else localStorage.setItem(k, entries[k]);
+      });
+    }catch(e){ toast("還原失敗，進度沒有被改動。"); return; }
+    var box = el("import-confirm"), ta = el("import-text"), file = el("import-file");
+    if(box) box.style.display = "none";
+    if(ta) ta.value = "";
+    if(file) file.value = "";
+    render(); renderHistory();
+    toast("還原好了！進度和學習紀錄都回來了。");
+  }
+  function cancelImport(){
+    pendingImport = null;
+    var box = el("import-confirm");
+    if(box) box.style.display = "none";
+    toast("取消還原，進度沒有被改動。");
+  }
+  function wireHistory(){
+    function wire(id, fn){
+      var b = el(id);
+      if(b && !b.dataset.wired){ b.dataset.wired = "1"; b.addEventListener("click", fn); }
+    }
+    wire("btn-history", function(){ showView("history"); });
+    wire("btn-history-back", function(){ showView("home"); render(); });
+    wire("btn-export", exportBackup);
+    wire("btn-copy-backup", function(){
+      copyText(backupText(), "備份文字已經複製好了，貼到備忘錄或傳給爸爸收好。",
+        "複製失敗，請改按「匯出備份」下載檔案。");
+    });
+    wire("btn-import", requestImport);
+    wire("btn-import-yes", applyImport);
+    wire("btn-import-no", cancelImport);
+    var file = el("import-file");
+    if(file && !file.dataset.wired){
+      file.dataset.wired = "1";
+      file.addEventListener("change", function(){
+        var f = file.files && file.files[0];
+        if(!f) return;
+        if(typeof FileReader === "undefined"){
+          toast("這個瀏覽器不能讀檔案，請把備份文字貼上來。"); return;
+        }
+        var reader = new FileReader();
+        reader.onload = function(){
+          var ta = el("import-text");
+          if(ta) ta.value = String(reader.result || "");
+          requestImport();
+        };
+        reader.onerror = function(){ toast("檔案讀不到，請把備份文字貼上來。"); };
+        reader.readAsText(f);
+      });
+    }
+  }
   function render(){
     try{ renderCard("renzi", "已學會", renziProgress(readState("renziWordV1"))); }catch(e){}
     try{ renderCard("dazi", "已會打", daziProgress(readState("daziV1"))); }catch(e){}
     try{ renderAbc(); }catch(e){}
     try{ renderShareGate(); }catch(e){}
+    try{ wireHistory(); }catch(e){}
+    var hist = el("view-history");
+    if(hist && hist.style.display !== "none"){ try{ renderHistory(); }catch(e){} }
   }
   if(typeof window !== "undefined" && window.addEventListener){
     window.addEventListener("pageshow", function(){ try{ render(); }catch(e){} });
@@ -490,7 +818,8 @@ function allPracticeStatus(){
   /* 給測試用（瀏覽器裡 module 不存在，不影響使用） */
   if(typeof module !== "undefined" && module.exports){
     module.exports = {renziProgress:renziProgress, daziProgress:daziProgress, todayStr:todayStr, TOTAL:TOTAL,
-      allPracticeStatus:allPracticeStatus, buildCombinedReport:buildCombinedReport};
+      allPracticeStatus:allPracticeStatus, buildCombinedReport:buildCombinedReport,
+      collectHistory:collectHistory, buildBackup:buildBackup, validateBackup:validateBackup};
   }
 })();
 </script>

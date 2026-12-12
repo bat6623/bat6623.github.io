@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="app-version" content="5" />
+<meta name="app-version" content="6" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -15,7 +15,7 @@
    都用 cache:"no-store" 抓一次伺服器上的最新版 HTML 來比版號；
    伺服器版號比較新，就帶著 ?_v=新版號 重新載入。抓不到或比不出來
    就安靜跳過，不打擾練習。 */
-window.APP_VERSION = 5;
+window.APP_VERSION = 6;
 (function(){
   var lastCheck = 0;
   function currentBust(){
@@ -292,7 +292,7 @@ window.APP_VERSION = 5;
       <h1>認識英文字母 <span class="abc-deco abc-font"><span class="c1">A</span><span class="c2">B</span><span class="c3">C</span><span class="c4">!</span></span></h1>
       <button class="icon-btn" id="btn-settings">設定</button>
     </div>
-    <div class="version-line"><span class="version-pill">第 <span class="app-ver">5</span> 版</span></div>
+    <div class="version-line"><span class="version-pill">第 <span class="app-ver">6</span> 版</span></div>
     <div id="mode-cards"></div>
     <button class="btn warm share-big" id="btn-share-home">三個都練完才能傳給爸爸</button>
     <p class="home-note">每天把 26 個字母唸一遍，大小寫分開練。三個練習都練完，回練習首頁一次傳給爸爸。</p>
@@ -332,7 +332,7 @@ window.APP_VERSION = 5;
     </div>
     <div class="set-card">
       <h2>更新到最新版</h2>
-      <p id="update-line">現在是第 5 版。</p>
+      <p id="update-line">現在是第 6 版。</p>
       <button class="btn ghost" id="btn-check-update" style="width:100%;">檢查更新</button>
     </div>
     <div class="set-card">
@@ -628,20 +628,34 @@ var SR_OK = !!SR;
 /* Listen once. cb({verdict, heard, text, err}):
    verdict 是 judgeLetter 的結果（pass/wrong/unclear）；
    heard=false 表示沒收到可用的聲音（沒說話、麥克風被擋、錯誤），
-   呼叫端一律當「沒聽清楚，再試一次」，永遠不算答錯。 */
+   呼叫端一律當「沒聽清楚，再試一次」，永遠不算答錯。
+   interimResults 開著即時判讀：中間結果一明確命中目標字母就立刻
+   判對、停掉辨識，不用等引擎判定講完（靜音偵測）才回 final，
+   小朋友唸完不用等好幾秒才有反應。中間結果判錯或聽不清楚
+   不提早下結論，繼續等 final 用原邏輯判定，避免中間結果
+   不穩誤判；final 判定規則完全不變。 */
 function listenForLetter(target, cb){
   if(!SR_OK){ cb({verdict:"unclear", heard:false, text:"", err:"no-sr"}); return null; }
   var rec;
   try{ rec = new SR(); }catch(e){ cb({verdict:"unclear", heard:false, text:"", err:"no-sr"}); return null; }
-  rec.lang = "en-US"; rec.interimResults = false; rec.maxAlternatives = 5;
+  rec.lang = "en-US"; rec.interimResults = true; rec.maxAlternatives = 5;
   var finished = false;
   function finish(r){ if(!finished){ finished = true; cb(r); } }
   rec.onresult = function(ev){
-    var alts = [];
-    for(var i = 0; i < ev.results.length; i++)
-      for(var j = 0; j < ev.results[i].length; j++)
-        alts.push(ev.results[i][j].transcript || "");
-    finish({ verdict: judgeLetter(target, alts), heard:true, text:alts.join(" / "), err:"" });
+    if(finished) return; /* 提早判對後的 late final 不重複觸發 */
+    var finalAlts = [], interimAlts = [];
+    for(var i = 0; i < ev.results.length; i++){
+      var res = ev.results[i], bucket = res.isFinal ? finalAlts : interimAlts;
+      for(var j = 0; j < res.length; j++)
+        bucket.push(res[j].transcript || "");
+    }
+    if(finalAlts.length){
+      finish({ verdict: judgeLetter(target, finalAlts), heard:true, text:finalAlts.join(" / "), err:"" });
+    } else if(interimAlts.length && judgeLetter(target, interimAlts) === "pass"){
+      finish({ verdict:"pass", heard:true, text:interimAlts.join(" / "), err:"" });
+      try{ rec.stop(); }catch(e){}
+    }
+    /* 中間結果還沒明確命中：不判錯、不結束，繼續等 final */
   };
   rec.onerror = function(ev){ finish({verdict:"unclear", heard:false, text:"", err:(ev && ev.error) || "error"}); };
   rec.onend = function(){ setTimeout(function(){ finish({verdict:"unclear", heard:false, text:"", err:"ended"}); }, 60); };
