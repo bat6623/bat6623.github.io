@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="app-version" content="4" />
+<meta name="app-version" content="6" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -15,7 +15,7 @@
    都用 cache:"no-store" 抓一次伺服器上的最新版 HTML 來比版號；
    伺服器版號比較新，就帶著 ?_v=新版號 重新載入。抓不到或比不出來
    就安靜跳過，不打擾練習。 */
-window.APP_VERSION = 5;
+window.APP_VERSION = 6;
 (function(){
   var lastCheck = 0;
   function currentBust(){
@@ -212,6 +212,35 @@ window.APP_VERSION = 5;
     .btn,.tap-pop,.praise.on,.praise .star,.complete-card>div:first-child,.word-line .wc.cur::before{animation:none;}
     .btn,.icon-btn,.back-btn,.chip,.danger-btn,.known-link{transition:none;}
   }
+
+  /* ===== 三個練習共用：導覽＋按鈕顏色系統（2026-12-12）=====
+     前進（下一個／開始／小考）珊瑚橘、聽發音／提示 藍、唸讀 綠、
+     我唸對了 白底綠框、還不熟／跳過／返回 白底灰框、
+     傳給爸爸 黃、清除進度 紅。三個工具同一套語意。 */
+  .hub-link{display:inline-flex;align-items:center;gap:6px;min-height:52px;padding:10px 18px;
+    border-radius:99px;background:var(--surface);color:var(--ink);font-size:18px;font-weight:900;
+    text-decoration:none;box-shadow:var(--shadow);margin-bottom:12px;-webkit-tap-highlight-color:transparent;}
+  .hub-link:active{transform:scale(.96);}
+  .back-btn{min-width:0;min-height:56px;padding:10px 18px;border-radius:99px;background:var(--surface);
+    color:var(--ink);font-size:19px;font-weight:900;box-shadow:var(--shadow);white-space:nowrap;}
+  .btn.listen{background:#d6efff;color:#14679e;background-image:none;animation:none;}
+  .btn.mic{background:#d9f7e3;color:#14784a;background-image:none;animation:none;}
+  .btn.mic.listening{background:#22b573;color:#ffffff;}
+  .btn[data-act="self-pass"],.btn[data-qpass],#btn-modal-known{background:var(--surface);color:#14784a;
+    border:2.5px solid #22b573;background-image:none;animation:none;}
+  .btn[data-act="self-fail"],.btn[data-qfail]{background:var(--surface);color:var(--ink2);
+    border:2px solid var(--line);background-image:none;animation:none;}
+  .btn.warm{background:var(--warm);color:#231a02;background-image:none;animation:none;}
+  #btn-to-home,#btn-to-home2,#btn-done-home,#btn-qd-home,#btn-result-home{
+    background:var(--surface);color:var(--ink);border:2px solid var(--line);
+    background-image:none;animation:none;}
+  .danger-btn.armed{background:var(--danger);color:#ffffff;}
+  @media (prefers-color-scheme: dark){
+    .btn.listen{background:#1d3a52;color:#8fd0f5;}
+    .btn.mic{background:#1e4636;color:#5bd99a;}
+    .btn.mic.listening{background:#22b573;color:#ffffff;}
+    .btn[data-act="self-pass"],.btn[data-qpass],#btn-modal-known{color:#5bd99a;border-color:#3ddc97;}
+  }
 </style>
 </head>
 <body>
@@ -219,8 +248,9 @@ window.APP_VERSION = 5;
 
   <!-- home -->
   <div class="view on" id="view-home">
+    <a class="hub-link" href="lianxi.html">← 練習首頁</a>
     <div class="home-head"><h1>注音打字練習</h1><button class="icon-btn" id="btn-settings">設定</button></div>
-    <div class="version-line"><span class="version-pill">第 <span class="app-ver">4</span> 版</span></div>
+    <div class="version-line"><span class="version-pill">第 <span class="app-ver">6</span> 版</span></div>
     <div class="stat-card">
       <div class="stat-nums">
         <div><b id="stat-mastered">0</b><span>已會打</span></div>
@@ -250,14 +280,14 @@ window.APP_VERSION = 5;
         <button class="btn" id="btn-start-advance">闖下一關</button>
       </div>
     </div>
-    <button class="btn share-big" id="btn-share-home">跟爸爸說</button>
+    <button class="btn warm share-big" id="btn-share-home">跟爸爸說</button>
     <p class="home-note">練完按這裡，傳給爸爸。每天打一點，注音越來越熟。</p>
   </div>
 
   <!-- practice -->
   <div class="view" id="view-practice">
     <div class="sess-head">
-      <button class="back-btn" id="btn-back">‹</button>
+      <button class="back-btn" id="btn-back" aria-label="回首頁">← 首頁</button>
       <div class="sess-title" id="sess-title">學新詞</div>
       <div class="sess-count" id="sess-count">第 1 / 20 個詞</div>
     </div>
@@ -278,7 +308,7 @@ window.APP_VERSION = 5;
     <div class="sess-foot" id="foot-quiz" style="display:none;">
       <div class="card-btns2">
         <button class="btn listen" id="btn-relisten">再聽一次</button>
-        <button class="btn ghost" id="btn-quiz-hint">看提示</button>
+        <button class="btn listen" id="btn-quiz-hint">看提示</button>
       </div>
       <button class="btn" id="btn-quiz-next" style="display:none;width:100%;">下一題</button>
     </div>
@@ -287,7 +317,7 @@ window.APP_VERSION = 5;
   <!-- settings -->
   <div class="view" id="view-settings">
     <div class="sess-head">
-      <button class="back-btn" id="btn-set-back">‹</button>
+      <button class="back-btn" id="btn-set-back" aria-label="回首頁">← 首頁</button>
       <div class="sess-title">設定</div>
     </div>
     <div class="set-card">
@@ -313,7 +343,7 @@ window.APP_VERSION = 5;
       <h2 style="font-size:22px;font-weight:900;margin:0 0 12px;">今天的練習報告</h2>
       <div class="sum-text" id="sum-text"></div>
       <div class="sess-foot">
-        <button class="btn share-big" id="btn-sum-share" style="min-height:64px;font-size:21px;">傳給爸爸</button>
+        <button class="btn warm share-big" id="btn-sum-share" style="min-height:64px;font-size:21px;">傳給爸爸</button>
         <button class="btn ghost" id="btn-sum-close" style="width:100%;">關閉</button>
       </div>
     </div>
@@ -930,8 +960,8 @@ function finishSession(){
     '<div class="sess-foot">' +
     ((was !== "replay" && q.eligible && !q.done) ? '<button class="btn" id="btn-done-quiz" style="min-height:64px;font-size:22px;">來小考（10 題）</button>' : "") +
     (showAdv ? '<button class="btn" id="btn-done-advance">再闖一關</button>' : "") +
-    '<button class="btn" id="btn-done-home">回首頁</button>' +
-    '<button class="btn share-big" id="btn-done-share" style="margin-top:0;">跟爸爸說</button></div>';
+    '<button class="btn ghost" id="btn-done-home">回首頁</button>' +
+    '<button class="btn warm share-big" id="btn-done-share" style="margin-top:0;">跟爸爸說</button></div>';
   show("done");
   if(window.playWin) window.playWin();
   var cc = body.querySelector(".complete-card");
@@ -1037,9 +1067,9 @@ function finishQuiz(){
     '<div class="big">答對 ' + score + "／" + total + ' 題</div>' +
     (wrong.length ? "<p>這些詞明天會再複習：" + wrong.join("、") + "</p>" : "<p>全部都答對了，你好厲害！</p>") +
     "</div>" +
-    '<div class="sess-foot"><button class="btn" id="btn-qd-home">回首頁</button>' +
+    '<div class="sess-foot"><button class="btn ghost" id="btn-qd-home">回首頁</button>' +
     (counts().unseen > 0 ? '<button class="btn" id="btn-qd-advance">再闖一關</button>' : "") +
-    '<button class="btn share-big" id="btn-qd-share" style="margin-top:0;">跟爸爸說</button></div>';
+    '<button class="btn warm share-big" id="btn-qd-share" style="margin-top:0;">跟爸爸說</button></div>';
   show("quizdone");
   if(window.playWin) window.playWin();
   var cc = body.querySelector(".complete-card");
