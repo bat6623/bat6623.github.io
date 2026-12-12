@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="app-version" content="3" />
+<meta name="app-version" content="4" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -15,7 +15,7 @@
    都用 cache:"no-store" 抓一次伺服器上的最新版 HTML 來比版號；
    伺服器版號比較新，就帶著 ?_v=新版號 重新載入。抓不到或比不出來
    就安靜跳過，不打擾練習。 */
-window.APP_VERSION = 3;
+window.APP_VERSION = 4;
 (function(){
   var lastCheck = 0;
   function currentBust(){
@@ -332,7 +332,7 @@ window.APP_VERSION = 3;
     </div>
     <div class="set-card">
       <h2>更新到最新版</h2>
-      <p id="update-line">現在是第 3 版。</p>
+      <p id="update-line">現在是第 4 版。</p>
       <button class="btn ghost" id="btn-check-update" style="width:100%;">檢查更新</button>
     </div>
     <div class="set-card">
@@ -583,9 +583,9 @@ function doSpeak(text, rate, done, tried, job){
     }
   }, 120);
 }
-/* 唸字母＋代表單字，例如 "A. A is for Apple." */
+/* 只唸單一字母音，例如 "A."（使用者指定，不唸代表單字） */
 function speakLetter(item){
-  speak(item.L + ". " + item.L + " is for " + item.word + ".", 0.75);
+  speak(item.L + ".", 0.75);
 }
 /* 小考聽音題只唸字母名稱，不給單字提示 */
 function speakName(item){
@@ -764,7 +764,7 @@ function cardMic(root, btn, item, onPass){
       }
     });
   } else {
-    speak(item.L + ". " + item.L + " is for " + item.word + ".", 0.6);
+    speak(item.L + ".", 0.7);
     praise(root, "仔細聽，跟著唸出這個字母：「" + item.L + "」");
     showSelf(root);
   }
@@ -1010,7 +1010,7 @@ function renderQuizQ(){
     micBtn.addEventListener("click", function(){
       if(answered) return;
       if(!SR_OK){
-        speak(item.L + ". " + item.L + " is for " + item.word + ".", 0.6);
+        speak(item.L + ".", 0.7);
         praise(body, "仔細聽，跟著唸出這個字母，再自己按下面。");
         showSelf(body);
         return;
