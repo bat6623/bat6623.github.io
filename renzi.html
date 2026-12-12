@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="app-version" content="28" />
+<meta name="app-version" content="29" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -15,7 +15,7 @@
    都用 cache:"no-store" 抓一次伺服器上的最新版 HTML 來比版號；
    伺服器版號比較新，就帶著 ?_v=新版號 重新載入（網址不同，快取用不上），
    手機就不會再停在舊的快取版。抓不到或比不出來就安靜跳過，不打擾練習。 */
-window.APP_VERSION = 28;
+window.APP_VERSION = 29;
 (function(){
   var lastCheck = 0;
   function currentBust(){
@@ -621,7 +621,7 @@ window.APP_VERSION = 28;
         <button class="icon-btn" id="btn-goto-settings">設定</button>
       </div>
     </div>
-    <div class="version-line"><span class="version-pill">第 <span class="app-ver">28</span> 版</span></div>
+    <div class="version-line"><span class="version-pill">第 <span class="app-ver">29</span> 版</span></div>
 
     <div class="hs-banner" id="hs-banner">
       <b>想把練習放上主畫面？</b>
@@ -721,7 +721,7 @@ window.APP_VERSION = 28;
     </div>
     <div class="set-card">
       <h2>版本</h2>
-      <p>現在是第 <span class="app-ver">28</span> 版。有新版的時候，從主畫面打開會自動更新到最新版，不會停在舊的。</p>
+      <p>現在是第 <span class="app-ver">29</span> 版。有新版的時候，從主畫面打開會自動更新到最新版，不會停在舊的。</p>
       <button class="btn small ghost" id="btn-check-update" style="width:100%;">檢查有沒有新版</button>
     </div>
     <div class="set-card">
@@ -990,22 +990,39 @@ function judgeHeard(texts, target){
      version of it anymore. (Pass/fail is decided by judgeHeard above: the
      heard text is matched against today's word pool only.)
    - heard=false means nothing usable came back (no speech, mic blocked, error);
-     callers treat that as "didn't hear you, try again", never as a wrong answer. */
+     callers treat that as "didn't hear you, try again", never as a wrong answer.
+   第 29 版比照英文字母練習：interimResults 開著即時判讀，中間結果
+   一明確判對（judgeHeard 含近音救回）就立刻判對、停掉辨識，不用等
+   引擎判定講完（靜音偵測）才回 final。中間結果判錯或聽不清楚不
+   提早下結論，繼續等 final 用原邏輯判定，避免中間結果不穩誤判。
+   例外：中間結果比目標詞短的不提早判對——那可能只是唸到一半
+   （例如「一個」只聽到「一」），要唸完整個詞才算過；等 final 時
+   原本的「差 1 字被切斷也算對」規則不變。 */
 function listenForWord(item, cb, onStart, opts){
   opts = opts || {};
   if(!SR_OK){ cb({pass:false, heard:false, text:"", err:"no-sr"}); return null; }
   var rec;
   try{ rec = new SR(); }catch(e){ cb({pass:false, heard:false, text:"", err:"no-sr"}); return null; }
-  rec.lang = "zh-TW"; rec.interimResults = false; rec.maxAlternatives = 5;
+  rec.lang = "zh-TW"; rec.interimResults = true; rec.maxAlternatives = 5;
   var finished = false;
   function finish(r){ if(!finished){ finished=true; cb(r); } }
   rec.onresult = function(ev){
-    var texts = [];
-    for(var i=0;i<ev.results.length;i++)
-      for(var j=0;j<ev.results[i].length;j++) texts.push(cleanText(ev.results[i][j].transcript));
-    var joined = texts.join(" ");
-    var pass = judgeHeard(texts, item.word);
-    finish({pass:pass, heard:true, text:joined, err:""});
+    if(finished) return; /* 提早判對後的 late final/interim 不重複觸發 */
+    var finalTexts = [], interimTexts = [];
+    for(var i=0;i<ev.results.length;i++){
+      var bucket = ev.results[i].isFinal ? finalTexts : interimTexts;
+      for(var j=0;j<ev.results[i].length;j++) bucket.push(cleanText(ev.results[i][j].transcript));
+    }
+    if(finalTexts.length){
+      finish({pass:judgeHeard(finalTexts, item.word), heard:true, text:finalTexts.join(" "), err:""});
+    } else {
+      var full = interimTexts.filter(function(t){ return t.length >= item.word.length; });
+      if(full.length && judgeHeard(full, item.word)){
+        finish({pass:true, heard:true, text:full.join(" "), err:""});
+        try{ rec.stop(); }catch(e){}
+      }
+      /* 中間結果還沒明確命中：不判錯、不結束，繼續等 final */
+    }
   };
   rec.onerror = function(ev){ finish({pass:false, heard:false, text:"", err:(ev && ev.error) || "error"}); };
   rec.onend = function(){ setTimeout(function(){ finish({pass:false, heard:false, text:"", err:"ended"}); }, 60); };
@@ -1198,10 +1215,12 @@ function scheduleFail(w){
 /* ================= sessions ================= */
 var sess = null; /* {type:'learn'|'review'|'quiz', queue:[], i, ...} */
 /* 唸對（或答對）自動跳下一題：先留一點時間看星星和聽聲音，再自己往下走，
-   不用再按「下一個／下一題」。同一張卡只排一次；等待期間如果她先按了
-   下一個、上一個、跳過或回首頁，這個排程就作廢，不會多跳一題。
+   不用再按「下一個／下一題」。學新詞、複習、小考都一樣（第 29 版起
+   學新詞也比照英文字母／打字練習，唸對稱讚後自動跳下一張）。
+   同一張卡只排一次；等待期間如果她先按了下一個、上一個、跳過或
+   回首頁，這個排程就作廢，不會多跳一題。
    唸錯不走這裡，停在原題看正確唸法、自己按下一題。 */
-var AUTO_NEXT_MS = 1200;
+var AUTO_NEXT_MS = 1400;
 function autoAdvance(delay){
   if(!sess) return;
   var s = sess, idx = s.i, token = s._cardToken;
@@ -1309,7 +1328,7 @@ function renderLearnCard(){
   document.getElementById("sess-title").textContent = replay ? "複習今天的新詞" : "學新詞";
   document.getElementById("sess-count").textContent = "第 "+(sess.i+1)+" 個／共 "+sess.queue.length+" 個";
   var body = document.getElementById("sess-body");
-  var note = '<p class="word-hint" style="text-align:center;margin-top:12px;">唸對了，按「下一個」往下走；還沒唸對，等 5 秒也可以按。</p>';
+  var note = '<p class="word-hint" style="text-align:center;margin-top:12px;">唸對了會自己跳下一個；還沒唸對，等 5 秒也可以按「下一個」。</p>';
   if(replay){
     /* 複習模式：可以從頭再看、也可以前後跳著看；不顯示「本來就會，跳過」，
        避免動到已經記好的進度。聽發音和唸唸看照常能用，但不重算成績。 */
@@ -1324,9 +1343,11 @@ function renderLearnCard(){
   }
   show("session");
   /* 第 25 版：「下一個」一開始鎖住（灰色、按不下去，按鈕上倒數 5、4、3、2、1）。
-     兩種解鎖方式：唸對了（語音判對或按「我唸對了」）馬上解鎖，而且不再自動
-     跳下一題，要自己按；還沒唸對的話，這張卡顯示滿 5 秒也會自己解鎖，
-     按下去就往下走，這個詞照原本排程明天再複習、不算學會。
+     第 29 版比照英文字母／打字練習：唸對了（語音判對或按「我唸對了」）
+     稱讚後約 1.4 秒自動跳下一張，不用按；還沒唸對的話，這張卡顯示滿
+     5 秒「下一個」也會自己解鎖，自己按了往下走，這個詞照原本排程
+     明天再複習、不算學會。自動跳等待期間先按了下一個／上一個／
+     本來就會跳過／回首頁，排程靠 cardToken 比對作廢，不會多跳一張。
      換下一張卡時 renderLearnCard 會重跑，倒數從 5 重新算；
      舊卡的計時器靠 cardToken 比對作廢，不會提早解鎖新卡的按鈕。 */
   var nextBtn = body.querySelector("[data-next]");
@@ -1348,10 +1369,23 @@ function renderLearnCard(){
     remain--;
     if(remain <= 0) unlockNext(); else drawNext();
   }, 1000);
+  /* 唸對：先讓她看到稱讚和星星，停一下自動跳下一張，不用按
+     （跟英文字母練習 passAndAdvance 同邏輯） */
+  function passAndAdvance(){
+    unlockNext();
+    autoAdvance();
+  }
   wireCardButtons(body, item, {
-    /* 唸對只解鎖「下一個」，不再自動跳題；等她自己按了才往下走 */
-    onMic: function(root, btn){ cardMic(root, btn, item, unlockNext, null); },
-    onSelf: function(ok){ if(ok){ praise(body, "唸對了！你好棒！"); unlockNext(); } }
+    onMic: function(root, btn){ cardMic(root, btn, item, passAndAdvance, null); },
+    onSelf: function(ok){
+      if(ok){ praise(body, "唸對了！你好棒！"); passAndAdvance(); }
+      else {
+        /* 還不熟比照英文字母：溫柔提醒＋聽一次發音，不自動跳，
+           等 5 秒解鎖後自己按「下一個」 */
+        praise(body, "沒關係，先聽一次發音，之後還會再遇到它。");
+        speakWord(item);
+      }
+    }
   });
   if(replay){
     var prevBtn = body.querySelector("[data-prev]");
@@ -1885,7 +1919,7 @@ function init(){
     state.settings.dailyNew = Math.min(30, state.settings.dailyNew + 1); save(); drawStep();
   });
   document.getElementById("sr-status").textContent = SR_OK
-    ? "這支手機可以聽你唸：按「我唸唸看」會先「叮—叮」兩聲表示開始聽，唸完會再輕響一聲；其他按鈕按下去也都有短短的提示音。學新詞的時候，唸對了會立刻跳星星加聲音，「下一個」就會亮起來，要自己按了才往下走；還沒唸對也沒關係，等 5 秒「下一個」也會亮起來，一樣可以按。唸錯會溫柔提醒再試一次。"
+    ? "這支手機可以聽你唸：按「我唸唸看」會先「叮—叮」兩聲表示開始聽，唸完會再輕響一聲；其他按鈕按下去也都有短短的提示音。學新詞的時候，唸對了會立刻跳星星加聲音，然後自己跳下一個，不用按；還沒唸對也沒關係，等 5 秒「下一個」也會亮起來，一樣可以按。唸錯會溫柔提醒再試一次。"
     : "這支手機不能聽你唸，會改成「聽發音、跟著唸」：先聽發音，再跟著唸出來。按「我唸唸看」和點其他按鈕時，都會有短短的提示音回饋。";
   var resetArmed = false, resetBtn = document.getElementById("btn-reset");
   /* 離開設定頁就解除「清除」待確認狀態，免得下次回來按一下就全清掉 */
