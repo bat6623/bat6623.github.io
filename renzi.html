@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="app-version" content="25" />
+<meta name="app-version" content="26" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -15,7 +15,7 @@
    都用 cache:"no-store" 抓一次伺服器上的最新版 HTML 來比版號；
    伺服器版號比較新，就帶著 ?_v=新版號 重新載入（網址不同，快取用不上），
    手機就不會再停在舊的快取版。抓不到或比不出來就安靜跳過，不打擾練習。 */
-window.APP_VERSION = 25;
+window.APP_VERSION = 26;
 (function(){
   var lastCheck = 0;
   function currentBust(){
@@ -567,6 +567,35 @@ window.APP_VERSION = 25;
   @media (prefers-color-scheme: dark){
     [data-next]:disabled{background:#3d4f68;color:#93a9c4;}
   }
+
+  /* ===== 三個練習共用：導覽＋按鈕顏色系統（2026-12-12）=====
+     前進（下一個／開始／小考）珊瑚橘、聽發音／提示 藍、唸讀 綠、
+     我唸對了 白底綠框、還不熟／跳過／返回 白底灰框、
+     傳給爸爸 黃、清除進度 紅。三個工具同一套語意。 */
+  .hub-link{display:inline-flex;align-items:center;gap:6px;min-height:52px;padding:10px 18px;
+    border-radius:99px;background:var(--surface);color:var(--ink);font-size:18px;font-weight:900;
+    text-decoration:none;box-shadow:var(--shadow);margin-bottom:12px;-webkit-tap-highlight-color:transparent;}
+  .hub-link:active{transform:scale(.96);}
+  .back-btn{min-width:0;min-height:56px;padding:10px 18px;border-radius:99px;background:var(--surface);
+    color:var(--ink);font-size:19px;font-weight:900;box-shadow:var(--shadow);white-space:nowrap;}
+  .btn.listen{background:#d6efff;color:#14679e;background-image:none;animation:none;}
+  .btn.mic{background:#d9f7e3;color:#14784a;background-image:none;animation:none;}
+  .btn.mic.listening{background:#22b573;color:#ffffff;}
+  .btn[data-act="self-pass"],.btn[data-qpass],#btn-modal-known{background:var(--surface);color:#14784a;
+    border:2.5px solid #22b573;background-image:none;animation:none;}
+  .btn[data-act="self-fail"],.btn[data-qfail]{background:var(--surface);color:var(--ink2);
+    border:2px solid var(--line);background-image:none;animation:none;}
+  .btn.warm{background:var(--warm);color:#231a02;background-image:none;animation:none;}
+  #btn-to-home,#btn-to-home2,#btn-done-home,#btn-qd-home,#btn-result-home{
+    background:var(--surface);color:var(--ink);border:2px solid var(--line);
+    background-image:none;animation:none;}
+  .danger-btn.armed{background:var(--danger);color:#ffffff;}
+  @media (prefers-color-scheme: dark){
+    .btn.listen{background:#1d3a52;color:#8fd0f5;}
+    .btn.mic{background:#1e4636;color:#5bd99a;}
+    .btn.mic.listening{background:#22b573;color:#ffffff;}
+    .btn[data-act="self-pass"],.btn[data-qpass],#btn-modal-known{color:#5bd99a;border-color:#3ddc97;}
+  }
 </style>
 </head>
 <body>
@@ -574,6 +603,7 @@ window.APP_VERSION = 25;
 
   <!-- ======= HOME ======= -->
   <section class="view on" id="view-home">
+    <a class="hub-link" href="lianxi.html">← 練習首頁</a>
     <div class="home-head">
       <h1>每天認詞練習</h1>
       <div style="display:flex;gap:8px;">
@@ -608,7 +638,7 @@ window.APP_VERSION = 25;
         <div class="t">今天的複習<small id="rev-sub">複習學過的詞</small></div>
         <button class="btn" id="btn-start-review">開始複習</button>
       </div>
-      <div class="today-row"><div class="t">練完小考<small id="quiz-sub">把今天的練習做完，就能小考</small></div><button class="btn warm" id="btn-start-quiz">開始小考</button></div>
+      <div class="today-row"><div class="t">練完小考<small id="quiz-sub">把今天的練習做完，就能小考</small></div><button class="btn" id="btn-start-quiz">開始小考</button></div>
       <div class="done-msg" id="today-done" style="display:none;">今天的練習都完成了，你好棒！</div>
       <div class="today-row" id="advance-row" style="display:none;">
         <div class="t">想多學一點？<small id="advance-sub">提前學下一批新詞</small></div>
@@ -623,7 +653,7 @@ window.APP_VERSION = 25;
   <!-- ======= SESSION ======= -->
   <section class="view" id="view-session">
     <div class="sess-head">
-      <button class="back-btn" id="btn-sess-back" aria-label="回首頁">←</button>
+      <button class="back-btn" id="btn-sess-back" aria-label="回首頁">← 首頁</button>
       <div class="sess-title" id="sess-title">學新詞</div>
       <div class="sess-count" id="sess-count"></div>
     </div>
@@ -633,7 +663,7 @@ window.APP_VERSION = 25;
   <!-- ======= LIST ======= -->
   <section class="view" id="view-list">
     <div class="sess-head">
-      <button class="back-btn" data-back aria-label="回首頁">←</button>
+      <button class="back-btn" data-back aria-label="回首頁">← 首頁</button>
       <div class="sess-title">詞表</div>
     </div>
     <div class="legend">
@@ -650,7 +680,7 @@ window.APP_VERSION = 25;
   <!-- ======= SETTINGS ======= -->
   <section class="view" id="view-settings">
     <div class="sess-head">
-      <button class="back-btn" data-back aria-label="回首頁">←</button>
+      <button class="back-btn" data-back aria-label="回首頁">← 首頁</button>
       <div class="sess-title">設定</div>
     </div>
     <div class="set-card">
@@ -1332,7 +1362,7 @@ function finishSession(){
     "<p>你今天好認真，做得很好。</p></div>"+
     '<div class="sess-foot">'+
     /* 複習模式練完不再跳小考：當天小考只考一次，要考從首頁進 */
-    (was!=="replay" && q.eligible && !q.done ? '<button class="btn warm" id="btn-to-quiz" style="min-height:64px;font-size:22px;">來小考（10 題）</button>' : "")+
+    (was!=="replay" && q.eligible && !q.done ? '<button class="btn" id="btn-to-quiz" style="min-height:64px;font-size:22px;">來小考（10 題）</button>' : "")+
     (showAdv ? '<button class="btn" id="btn-advance-after-session">再學下一批新詞</button>' : "")+
     '<button class="btn" id="btn-to-home">回首頁</button>'+
     '<button class="btn warm share-big" id="btn-share-done" style="margin-top:0;">告訴爸爸我練完了</button></div>';
