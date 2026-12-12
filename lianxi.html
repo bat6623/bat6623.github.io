@@ -124,6 +124,37 @@
     .today-pill.partial{color:#ffd166;}
   }
 </style>
+<style id="btn-colors">
+
+  /* ===== 每種功能一個專屬色（2026-12-12 使用者核准）=====
+     傳給爸爸 黃（鎖定灰）、學習紀錄 紫羅蘭、匯出備份 青、
+     複製備份文字 淺青、匯入還原 靛藍、確定還原 紅、取消/返回 灰。 */
+  :root{
+    --btn-share:#ffc531; --btn-share-ink:#231a02; --btn-history:#7950f2;
+    --btn-export:#1098ad; --btn-copy:#3bc9db; --btn-copy-ink:#083b45;
+    --btn-import:#4c5fd5; --btn-danger:#e03131;
+    --btn-gray-bg:#e9eef2; --btn-gray-ink:#44586a; --btn-gray-line:#c3d0db;
+    --btn-locked-bg:#dfe7ee; --btn-locked-ink:#6b7f92;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --btn-gray-bg:#2c3a47; --btn-gray-ink:#c7d5e0; --btn-gray-line:#43586b;
+      --btn-locked-bg:#33465e; --btn-locked-ink:#9db4cc;
+    }
+  }
+  #btn-share-all{background:var(--btn-share);color:var(--btn-share-ink);}
+  #btn-share-all:disabled{background:var(--btn-locked-bg);color:var(--btn-locked-ink);
+    box-shadow:none;cursor:default;}
+  #btn-history{background:var(--btn-history);color:#ffffff;border-color:transparent;}
+  #btn-export{background:var(--btn-export);color:#ffffff;border-color:transparent;}
+  #btn-copy-backup{background:var(--btn-copy);color:var(--btn-copy-ink);border-color:transparent;}
+  #btn-import{background:var(--btn-import);color:#ffffff;border-color:transparent;}
+  #btn-import-yes{background:var(--btn-danger);color:#ffffff;border-color:transparent;}
+  #btn-import-no,.back-btn{background:var(--btn-gray-bg);color:var(--btn-gray-ink);
+    border:2.5px solid var(--btn-gray-line);}
+  /* 學習紀錄日期卡：紫羅蘭左邊條，跟學習紀錄按鈕同家族 */
+  .hist-day{border-left:10px solid var(--btn-history);}
+</style>
 </head>
 <body>
 <div class="wrap">
