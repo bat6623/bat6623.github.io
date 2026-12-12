@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="app-version" content="24" />
+<meta name="app-version" content="25" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -15,7 +15,7 @@
    都用 cache:"no-store" 抓一次伺服器上的最新版 HTML 來比版號；
    伺服器版號比較新，就帶著 ?_v=新版號 重新載入（網址不同，快取用不上），
    手機就不會再停在舊的快取版。抓不到或比不出來就安靜跳過，不打擾練習。 */
-window.APP_VERSION = 23;
+window.APP_VERSION = 25;
 (function(){
   var lastCheck = 0;
   function currentBust(){
@@ -65,8 +65,8 @@ window.APP_VERSION = 23;
      Muse gateway bounces them to the sign-in page. As a normal shortcut the icon
      opens this public page in Safari/Chrome, straight into practice, no sign-in. -->
 <meta name="apple-mobile-web-app-title" content="認詞練習" />
-<link rel="apple-touch-icon" href="data:image/png;base64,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" />
-<link rel="icon" type="image/png" sizes="192x192" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAIAAADdvvtQAAAIF0lEQVR4nO3de4xU1R3A8XNn9sFDUKQo20qNVG1q8ZFuVKwkLdg21VZobJu2WqINTTRt6R/UJtQ/mvhXidGmTdN/MEFqQxpJCxUsZBdZH7tbpLBEdJdaluciIKwLu7M7szPL3Dv9Y3CFJe7O3N8599x7+H7+IuRy58fc755757Ez3qPPrFBAWCnbAyDZCAgiBAQRAoIIAUGEgCBCQBAhIIgQEEQICCIEBBECgggBQaTGyq2ufXKVldt13mPProz4Fr3I3s5BNBGLJqYoAro0neh/UC4T0d/VBgMa858hmohFc/+bCujC6UnHItMHQn9ApBND5g6K5oBGByWdGDJxdHQ+D0Q9MTd6XDQ+Ita2ApVnIp1E0Hiw9KxA1JMs5SOlZR3SEBD1JJGuhqQBUU9yaWlIFBD1JJ28ofAB8dqWS0IfTekpjOUn6YRHMGRAnLxcIjmRhQmIk5erQhzZ8Kcwlh+XhD6avKUVIlUHxNWPq8JdCbECQaS6gFh+3BZiEWIFgggBQYSAIFJFQFwAXQ6qvQxiBYIIAUGEgCBCQBAhIIgQEEQICCIEBBECgggBQYSAIEJAECEgiBAQROx8TnQM1aTTi++5b8LNjp460dHdGcE8SUFA56VT6cXzF024WVtnBwFdiFMYRAgIIgQEEQKCCAFBhIAgQkAQISCIxPqJxAVfbPzp/d+3PcVFFsxrXDCvMbKbW7nmuQ/O9EZ2cyGwAkGEgCBCQBAhIIgQEEQICCIEBBECgggBQYSAIBLrlzIqsfmtlgMnemxPUbVpk6fG7VWacBIf0OEP3t976D3bU1RtxhXTbY+gB6cwiBAQRAgIIgQEEQKCCAEZMam2bs6sBttTRCHxD+PHWHrfkhnT7D5C9mZdOeMzn7o25aVe27tzXcvmol+0Oo9ZrgV0y/U3Nlw9y/YU5y28/e65DXP+vGnd6f4+27OYwinMrOuv+fTTS5c33jTP9iCmEJBxk+snLV/y44cXPZhOpW3Poh8BReQbX7r3qR89MXP6DNuDaEZA0flcw5ynly6fPuUK24PoRECRennH9kxuyPYUOsX6UVhbV0dbV4ftKbTZ0Na8bU97+c9nhzJufHkoK1BEtu56c9NbLban0I+AovD6O/956Y0ttqcwgoCM+/e+PX/ZttH2FKbE+hoohN+sec7o/mdfPevX31s2c/pVFW7/2t6dL776z1KpZHIom1wLyKgbZl+34qGfTJsytcLtt+5609Uz1ygCqtQtn73xl99ZOqmuvsLtN7Rv27Rju9GR4oCAKnLnzbc+/q0f1qQrei2ipEp/a3ml+aNH7G4joAl4yvv2/IUP3ft1z/Mq2b7o+2ubN7j09NX4CGg8UydNefyBH9w29/MVbj+Yy/7p5b/uP37E5FDxQkCf6IbZ1/1i8SOVv/x5rPfkHza+2Jc5a3SquCGgjzXeNK8mff6JsWuunLnky1+r8KJHKdXR3bl6y/rCuRFj08UUAX1s2Te/O6V+coh/uGnH9o3tr5aUs0/2jIOARDK5oTVN/3j74H9tD2INAYW350DXC80bBnNZ24PYREBh5EcK61o2t3butj2IfQRUtf+9f/j5res/HLi8Hm19EgKqzqGTx1a9tNrhF0erFeuAfr74kTtvvtX2FBeZ2zDnhV/9LrKby58beeKPv43s5kLg/UAQISCIEBBECAgiBAQRAoIIAUGEgCBCQBAhIIjE+qWMf+18va0zunen/+zBh+tr68bf5ljvyb+3NkUzj1IqKAWR3VY4sQ7oyKnjUd6cH/gTbpPJZZP41RzmcAqDCAFBhIAgQkAQISCIEBBECAgiBAQRAoIIAUGEgCBCQBAhIIgQ0Hme59XV1FawIb/UfJFYv50jtGuvmumXgmKxeM73i36x6PtBEIzzAVD1tXWL7phfk5743jhXdPkLUENwM6D77/rKV2+7a8xfBqXA94OgFARBEJRKSpWU8lKpVG26pvKPsiOgMdwMaGP7tnu+cMeYtxemvFSqRnrKHsgOCvfgGDevgQayg027W03s+cPL7ENYJ+RmQEqppo52E5+Zuq/noPZ9JpqzAWXzuTfe3aV3n70DZ3pOn9C7z6RzNiClVNPuVj/Q+VsNu/d3atybG1wOqC/T/85hbb9BkSsMN3e06dqbM1wOSCnV+q6eD1L1A3/1lvVnhzJa9uYSNx/Gj9p76L1Mbkj4Ve392cHnt6zvOtqtayqXOB6QHwQd3V0Lb7873D/P5odb3t6xdVdrrjCsdzBnOB6QUqrzyP6qAiqpUs+pE11HD3Qd7d5//AhPPY/P/YD29Rz0g8DzVBCUPnodIxgpFvOF/PBIIVfI50fymVz2dH9f78CZ3v4zp/r78iMF21MnhvsBDRfyy37/lO0pnOX4ozCYRkAQISCIEBBECAgiVQT02LMrlVJrn1xlbBjYVz6+5WNdCVYgiBAQRAgIItUFxGWQ26q9AFKsQBCqOiAWIVeFWH4UKxCEwgfEIuSS0EczTEDVrnJIihBHNuQKxJWQS8Jd/ZRJr4FoKOmERzB8QJzIXBL6aIpWIE5kSSc5eZVJT2E0lFzyepSW54FoKIm01KN0PZFIQ8miqx6llPfoMyvkeykbDYjr69jSfox0vpQxOhNLUTyZ+AnXuQKVXVgPS1FMmDso+gMqI6OYMH0gTAWkLjmRkVHEorn/DQY06tJLImIyJPq7OoqAyriyjlg0P6XRBXQhYjIk+qXdTkBwBm9phQgBQYSAIEJAECEgiBAQRAgIIgQEEQKCCAFBhIAgQkAQ+T9wd55y7vnhXgAAAABJRU5ErkJggg==" />
+<link rel="apple-touch-icon" href="assets/icon-180.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
 <title>每天認詞練習</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -557,6 +557,17 @@ window.APP_VERSION = 23;
   }
   @media (prefers-reduced-motion: reduce){.btn,.btn.warm,.btn.mic{animation:none;}}
 </style>
+<style>
+  /* ---------- 學新詞「下一個」鎖住的樣子（第 25 版） ----------
+     還沒唸對、也還沒等滿 5 秒時，「下一個」是灰的、按不下去，
+     按鈕上會倒數還要等幾秒；解鎖後變回原本的珊瑚紅。
+     只影響 disabled 的 data-next（學新詞／重看今天新詞才有），
+     複習和小考的「下一個」不會被鎖，不受影響。 */
+  [data-next]:disabled{background:#aebfcc;color:#54687c;box-shadow:none;}
+  @media (prefers-color-scheme: dark){
+    [data-next]:disabled{background:#3d4f68;color:#93a9c4;}
+  }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -570,7 +581,7 @@ window.APP_VERSION = 23;
         <button class="icon-btn" id="btn-goto-settings">設定</button>
       </div>
     </div>
-    <div class="version-line"><span class="version-pill">第 <span class="app-ver">24</span> 版</span></div>
+    <div class="version-line"><span class="version-pill">第 <span class="app-ver">21</span> 版</span></div>
 
     <div class="hs-banner" id="hs-banner">
       <b>想把練習放上主畫面？</b>
@@ -600,13 +611,13 @@ window.APP_VERSION = 23;
       <div class="today-row"><div class="t">練完小考<small id="quiz-sub">把今天的練習做完，就能小考</small></div><button class="btn warm" id="btn-start-quiz">開始小考</button></div>
       <div class="done-msg" id="today-done" style="display:none;">今天的練習都完成了，你好棒！</div>
       <div class="today-row" id="advance-row" style="display:none;">
-        <div class="t">繼續闖？<small id="advance-sub">先玩下一關</small></div>
-        <button class="btn" id="btn-start-advance">闖下一關</button>
+        <div class="t">想多學一點？<small id="advance-sub">提前學下一批新詞</small></div>
+        <button class="btn" id="btn-start-advance">學下一批</button>
       </div>
     </div>
 
-    <button class="btn warm share-big" id="btn-share-home">跟爸爸說</button>
-    <p class="home-note">練完按這裡，傳給爸爸。</p>
+    <button class="btn warm share-big" id="btn-share-home">告訴爸爸我練完了</button>
+    <p class="home-note">練完按上面這顆按鈕，把今天的練習傳給爸爸。</p>
   </section>
 
   <!-- ======= SESSION ======= -->
@@ -631,7 +642,7 @@ window.APP_VERSION = 23;
       <span class="l-mastered"><i></i>已學會</span>
       <span class="l-known"><i></i>本來就會</span>
     </div>
-    <p style="color:var(--ink2);font-size:15.5px;margin:0 0 10px;">點詞聽發音；本來就會的，點跳過。</p>
+    <p style="color:var(--ink2);font-size:15.5px;margin:0 0 10px;">點一個詞語可以聽發音、練習唸；爸爸媽媽也可以把本來就會的詞標起來跳過。</p>
     <div class="chips" id="level-chips"></div>
     <div class="grid" id="char-grid"></div>
   </section>
@@ -647,7 +658,7 @@ window.APP_VERSION = 23;
       <p>每天新詞的數量，可以選 1 到 30 個。</p>
       <div class="stepper">
         <button id="step-minus" aria-label="減少">−</button>
-        <b id="step-val">15</b>
+        <b id="step-val">20</b>
         <button id="step-plus" aria-label="增加">＋</button>
       </div>
     </div>
@@ -669,7 +680,7 @@ window.APP_VERSION = 23;
     </div>
     <div class="set-card">
       <h2>版本</h2>
-      <p>現在是第 <span class="app-ver">24</span> 版。有新版的時候，從主畫面打開會自動更新到最新版，不會停在舊的。</p>
+      <p>現在是第 <span class="app-ver">21</span> 版。有新版的時候，從主畫面打開會自動更新到最新版，不會停在舊的。</p>
       <button class="btn small ghost" id="btn-check-update" style="width:100%;">檢查有沒有新版</button>
     </div>
     <div class="set-card">
@@ -685,7 +696,7 @@ window.APP_VERSION = 23;
   <div class="modal">
     <div id="modal-char-body"></div>
     <div class="row-btns">
-      <button class="btn" id="btn-modal-known">本來就會，跳過</button>
+      <button class="btn" id="btn-modal-known">這個詞本來就會，跳過</button>
       <button class="btn ghost" id="btn-modal-reset">重新練習這個詞</button>
       <button class="btn ghost" id="btn-modal-close">關閉</button>
     </div>
@@ -742,9 +753,20 @@ var KEY = "renziWordV1";
 var state = loadState();
 function loadState(){
   try{ var s = JSON.parse(localStorage.getItem(KEY)); if(s && s.words && s.settings) return s; }catch(e){}
-  return { settings:{dailyNew:15}, words:{}, day:{date:"", newCount:0, extraQuota:0}, log:{} };
+  return { settings:{dailyNew:20}, words:{}, day:{date:"", newCount:0, extraQuota:0}, log:{} };
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+/* 第 25 版起一關預設改成 20 個：手機上還存著舊預設 15 的，第一次打開新版
+   就自動改成 20，不用自己去設定裡調。用另一個小標記記住已經改過，之後
+   她在設定頁自己調的數字（1–30，包含調回 15）都照她的，不再覆蓋。
+   只改 settings.dailyNew，進度、已學會的詞、複習排程完全不動。 */
+try{
+  if(!localStorage.getItem("renziWordMig25") && state.settings && state.settings.dailyNew === 15){
+    state.settings.dailyNew = 20;
+    save();
+  }
+  localStorage.setItem("renziWordMig25", "1");
+}catch(e){}
 function pad(n){ return (n<10?"0":"")+n; }
 function todayStr(d){ d=d||new Date(); return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
 function addDays(str, n){ var p=str.split("-"); var d=new Date(+p[0], +p[1]-1, +p[2]); d.setDate(d.getDate()+n); return todayStr(d); }
@@ -792,11 +814,6 @@ function newQueue(){
 }
 
 /* ================= speech out (TTS) ================= */
-/* 第 22 版：聽發音加速——聲音只挑一次就記住。
-   原本每次按「聽發音」都要重新抓聲音清單再挑，iOS 上剛開頁時清單
-   常常還是空的，第一次唸會等比較久。現在頁面載入後、每次聲音清單
-   載好（onvoiceschanged）都先挑好記住，按下去直接用記住的聲音。 */
-var cachedVoice = null;
 function pickVoice(){
   try{
     var vs = speechSynthesis.getVoices();
@@ -805,18 +822,14 @@ function pickVoice(){
     return v || null;
   }catch(e){ return null; }
 }
-function refreshVoice(){ var v = pickVoice(); if(v) cachedVoice = v; }
-if("speechSynthesis" in window){
-  speechSynthesis.onvoiceschanged = refreshVoice;
-  refreshVoice();
-}
+if("speechSynthesis" in window){ speechSynthesis.onvoiceschanged = function(){}; pickVoice(); }
 function speak(text, rate, done){
   if(!("speechSynthesis" in window)){ if(done) done(); return; }
   try{
     speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(text);
     u.lang = "zh-TW"; u.rate = rate || 0.8;
-    var v = cachedVoice || pickVoice(); if(v){ u.voice = v; if(!cachedVoice) cachedVoice = v; }
+    var v = pickVoice(); if(v) u.voice = v;
     if(done){ u.onend = done; u.onerror = done; }
     speechSynthesis.speak(u);
   }catch(e){ if(done) done(); }
@@ -831,68 +844,12 @@ function speakWord(item){
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 var SR_OK = !!SR;
 function cleanText(t){ return (t||"").replace(/[\s，。、！？·,.!?]/g,""); }
-/* 第 23 版：唸對的判定只跟「今天的詞池」比對，減少誤判。
-   以前只看辨識結果裡有沒有出現目標詞，但辨識常把唸對的詞聽成別的
-   字（例如九月聽成十月、柳月這類），唸對了反而被判錯。現在的判定
-   （學習卡和 小考共用同一套）：
-   1) 正規化後等於目標詞 → 對
-   2) 辨識文字包含目標詞、或目標詞包含辨識文字（唸了但被切斷）→ 對
-   3) 辨識文字剛好是詞池裡「別的詞」→ 這個候選不算（唸成別的詞了）
-   4) 都不符合時比編輯距離：最接近的是目標詞、沒有並列第一、而且
-      只差 1 個字以內（2 字詞的標準）→ 對；不然算錯。
-   詞池＝今天的新詞＋今天複習過的詞＋今天學會的詞＋今天排到的複習詞
-   ＋這一輪（小考／學習）的題目，以程式裡現有的當日清單為準。 */
-function todayPoolWords(){
-  var set = {}, out = [];
-  function add(w){ if(w && BY[w] && !set[w]){ set[w] = 1; out.push(w); } }
-  var lg = logToday();
-  lg.nw.forEach(add);
-  Object.keys(lg.rv).forEach(add);
-  lg.ms.forEach(add);
-  dueList().forEach(function(it){ add(it.word); });
-  if(sess && sess.queue) sess.queue.forEach(function(it){ add(it.word); });
-  return out;
-}
-function editDist(a, b){
-  var m = a.length, n = b.length;
-  var prev = [], cur = [], i, j, tmp;
-  for(j=0;j<=n;j++) prev[j] = j;
-  for(i=1;i<=m;i++){
-    cur[0] = i;
-    for(j=1;j<=n;j++){
-      var cost = a.charAt(i-1) === b.charAt(j-1) ? 0 : 1;
-      cur[j] = Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+cost);
-    }
-    tmp = prev; prev = cur; cur = tmp;
-  }
-  return prev[n];
-}
-function judgeHeard(texts, target){
-  var pool = todayPoolWords();
-  if(pool.indexOf(target) < 0) pool.push(target);
-  var maxD = Math.max(1, Math.floor(target.length/2)); /* 2 字詞差 1 字以內 */
-  for(var k=0;k<texts.length;k++){
-    var t = texts[k];
-    if(!t) continue;
-    if(t === target) return true;                                   /* 規則 1 */
-    if(t.indexOf(target) >= 0 || target.indexOf(t) >= 0) return true; /* 規則 2 */
-    if(pool.indexOf(t) >= 0) continue;                              /* 規則 3 */
-    var best = null, bestD = Infinity, tie = false;
-    for(var i=0;i<pool.length;i++){
-      var d = editDist(t, pool[i]);
-      if(d < bestD){ bestD = d; best = pool[i]; tie = false; }
-      else if(d === bestD){ tie = true; }
-    }
-    if(best === target && !tie && bestD <= maxD) return true;       /* 規則 4 */
-  }
-  return false;
-}
 /* Listen once. cb({pass, heard, text, err}):
    - heard=true means the recognizer actually returned words; pass says whether
      they matched. Everywhere (learn/review cards and the quiz alike) she has to
      read the WHOLE word aloud — that is the answer; there is no single-char
-     version of it anymore. (Pass/fail is decided by judgeHeard above: the heard
-     text is matched against today's word pool only.)
+     version of it anymore. (An answer that contains the whole word passes,
+     extra words around it are fine.)
    - heard=false means nothing usable came back (no speech, mic blocked, error);
      callers treat that as "didn't hear you, try again", never as a wrong answer. */
 function listenForWord(item, cb, onStart, opts){
@@ -908,7 +865,9 @@ function listenForWord(item, cb, onStart, opts){
     for(var i=0;i<ev.results.length;i++)
       for(var j=0;j<ev.results[i].length;j++) texts.push(cleanText(ev.results[i][j].transcript));
     var joined = texts.join(" ");
-    var pass = judgeHeard(texts, item.word);
+    var pass = texts.some(function(t){
+      return t.indexOf(item.word) >= 0;
+    });
     finish({pass:pass, heard:true, text:joined, err:""});
   };
   rec.onerror = function(ev){ finish({pass:false, heard:false, text:"", err:(ev && ev.error) || "error"}); };
@@ -980,7 +939,7 @@ function wordUnitsSpanHTML(item){
 function cardHTML(item){
   return '<div class="card">'+
     wordUnitsHTML(item, "font-size:clamp(52px,17vw,88px);")+
-    '<div class="word-hint">先聽，再自己唸</div>'+
+    '<div class="word-hint">看好這個詞語，聽一次發音，再自己唸唸看</div>'+
     '<div class="praise" data-praise></div>'+
     '<div class="card-btns">'+
       '<button class="btn listen" data-act="listen">🔊 聽發音</button>'+
@@ -1002,22 +961,6 @@ function toast(msg){
   t.textContent = msg; t.classList.add("on");
   clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove("on"); }, 2600);
 }
-/* 第 24 版：首頁文案改得活潑一點，「下一批」改成「下一關」（學下一批→闖下一關、再學一批→再闖一關、全部學完→全部破關），再依要求盡量短：預覽只寫「下一關：」＋詞、副文案只寫「先玩下一關」，玩法和進度邏輯不變；「告訴爸爸我練完了」三處按鈕也改短成「跟爸爸說」。
-   第 23 版：首頁主要按鈕的模式。"learn"＝照舊開始學／再看一次；
-   "advance"＝今天該做的都做完，按鈕直接變成下一批入口；
-   "done"＝全部學完的完成狀態。renderHome 每次重畫時重新決定。 */
-var homeLearnMode = "learn";
-function nextBatchWords(n){
-  var out = [];
-  for(var i=0;i<ITEMS.length && out.length<n;i++){
-    if(!state.words[ITEMS[i].word]) out.push(ITEMS[i].word);
-  }
-  return out;
-}
-function homeLearnClick(){
-  if(homeLearnMode === "advance") startAdvanceLearn();
-  else startLearn();
-}
 function renderHome(){
   ensureDay();
   var c = counts();
@@ -1036,29 +979,12 @@ function renderHome(){
   var bLearn = document.getElementById("btn-start-learn");
   var bRev = document.getElementById("btn-start-review");
   var nwToday = logToday().nw.length; /* 今天已學的新詞：學完後還能再點進去複習一次 */
-  var q = quizState(); /* 第 23 版：先看小考狀態，決定主要按鈕要不要換成下一批 */
-  homeLearnMode = "learn";
   if(nr > 0){
     document.getElementById("new-sub").textContent = "今天還可以學 "+nr+" 個新詞";
     bLearn.textContent = "開始學";
     bLearn.disabled = c.unseen===0;
-  } else if(due === 0 && q.done && c.unseen > 0){
-    /* 第 23 版：今天該做的（學完一批＋複習＋小考）都做完了，主要按鈕
-       自動換成下一批入口，旁邊直接預覽下一批的前幾個詞，點下去
-       就直接開始學下一批，不用再去找下面的「學下一批」。 */
-    var nb = nextBatchWords(4);
-    document.getElementById("new-sub").textContent = "下一關："+nb.join("、")+(c.unseen > nb.length ? "…" : "");
-    bLearn.textContent = "闖下一關";
-    bLearn.disabled = false;
-    homeLearnMode = "advance";
-  } else if(due === 0 && q.done && c.unseen === 0){
-    /* 全部的詞都學完了：完成狀態 */
-    document.getElementById("new-sub").textContent = "都學完了，你好厲害！";
-    bLearn.textContent = "都破關了！";
-    bLearn.disabled = true;
-    homeLearnMode = "done";
   } else if(nwToday > 0){
-    document.getElementById("new-sub").textContent = "今天學完了，再看一次";
+    document.getElementById("new-sub").textContent = "今天的新詞學完了，可以再看一次";
     bLearn.textContent = "再看一次";
     bLearn.disabled = false;
   } else {
@@ -1068,18 +994,19 @@ function renderHome(){
   }
   document.getElementById("rev-sub").textContent = due>0 ? ("有 "+due+" 個詞要複習") : "今天沒有要複習的詞";
   bRev.disabled = due===0;
+  var q = quizState();
   var bQuiz = document.getElementById("btn-start-quiz");
   var qSub = document.getElementById("quiz-sub");
   if(q.done){ qSub.textContent = "今天的小考考完了：答對 "+q.score+"／"+q.total+" 題"; bQuiz.disabled = true; bQuiz.textContent = "考完了"; }
   else if(q.eligible){ qSub.textContent = "來小考：唸對的詞就算學會了"; bQuiz.disabled = false; bQuiz.textContent = "開始小考"; }
-  else { qSub.textContent = "學完、複習完，就能小考"; bQuiz.disabled = true; bQuiz.textContent = "開始小考"; }
+  else { qSub.textContent = "先把今天的新詞和複習做完，就能小考"; bQuiz.disabled = true; bQuiz.textContent = "開始小考"; }
   /* 提前學入口：今天的新詞學完、複習做完、而且還有沒學的詞就出現，
      不用先考小考，完全自願 */
   var advRow = document.getElementById("advance-row");
   if(advRow){
-    var showAdv = nr === 0 && due === 0 && c.unseen > 0 && homeLearnMode !== "advance"; /* 第 23 版：主要按鈕已是下一批入口時，這排不重複出現 */
+    var showAdv = nr === 0 && due === 0 && c.unseen > 0;
     advRow.style.display = showAdv ? "" : "none";
-    if(showAdv) document.getElementById("advance-sub").textContent = "先玩下一關";
+    if(showAdv) document.getElementById("advance-sub").textContent = "提前學下一批 " + Math.min(state.settings.dailyNew, c.unseen) + " 個新詞（本來是明天學的）";
   }
   document.getElementById("today-done").style.display = (nr===0 && due===0 && (c.learning+c.mastered+c.known)>0) ? "block" : "none";
   show("home");
@@ -1218,28 +1145,55 @@ function startLearn(){
 }
 function renderLearnCard(){
   sess._cardToken = (sess._cardToken || 0) + 1;
+  var token = sess._cardToken;
   var item = sess.queue[sess.i];
   var replay = sess.type === "replay";
   document.getElementById("sess-title").textContent = replay ? "複習今天的新詞" : "學新詞";
   document.getElementById("sess-count").textContent = "第 "+(sess.i+1)+" 個／共 "+sess.queue.length+" 個";
   var body = document.getElementById("sess-body");
+  var note = '<p class="word-hint" style="text-align:center;margin-top:12px;">唸對了，按「下一個」往下走；還沒唸對，等 5 秒也可以按。</p>';
   if(replay){
     /* 複習模式：可以從頭再看、也可以前後跳著看；不顯示「本來就會，跳過」，
        避免動到已經記好的進度。聽發音和唸唸看照常能用，但不重算成績。 */
-    body.innerHTML = cardHTML(item) +
+    body.innerHTML = cardHTML(item) + note +
       '<div class="sess-foot" style="grid-template-columns:1fr 1fr;">'+
       '<button class="btn ghost" data-prev'+(sess.i===0 ? " disabled" : "")+">上一個</button>"+
       '<button class="btn" data-next>'+(sess.i===sess.queue.length-1 ? "看完了" : "下一個")+"</button></div>";
   } else {
-    body.innerHTML = cardHTML(item) +
-      '<button class="known-link" data-known>本來就會，跳過</button>'+
+    body.innerHTML = cardHTML(item) + note +
+      '<button class="known-link" data-known>這個詞我本來就會，跳過</button>'+
       '<div class="sess-foot"><button class="btn" data-next>'+(sess.i===sess.queue.length-1 ? "學完了" : "下一個")+"</button></div>";
   }
   show("session");
+  /* 第 25 版：「下一個」一開始鎖住（灰色、按不下去，按鈕上倒數 5、4、3、2、1）。
+     兩種解鎖方式：唸對了（語音判對或按「我唸對了」）馬上解鎖，而且不再自動
+     跳下一題，要自己按；還沒唸對的話，這張卡顯示滿 5 秒也會自己解鎖，
+     按下去就往下走，這個詞照原本排程明天再複習、不算學會。
+     換下一張卡時 renderLearnCard 會重跑，倒數從 5 重新算；
+     舊卡的計時器靠 cardToken 比對作廢，不會提早解鎖新卡的按鈕。 */
+  var nextBtn = body.querySelector("[data-next]");
+  var nextLabel = nextBtn.textContent;
+  var unlocked = false, remain = 5, nextTimer = null;
+  function drawNext(){
+    if(unlocked){ nextBtn.disabled = false; nextBtn.textContent = nextLabel; }
+    else { nextBtn.disabled = true; nextBtn.textContent = nextLabel + "（" + remain + "）"; }
+  }
+  function unlockNext(){
+    if(unlocked) return;
+    unlocked = true;
+    if(nextTimer){ clearInterval(nextTimer); nextTimer = null; }
+    drawNext();
+  }
+  drawNext();
+  nextTimer = setInterval(function(){
+    if(!sess || sess._cardToken !== token){ clearInterval(nextTimer); nextTimer = null; return; }
+    remain--;
+    if(remain <= 0) unlockNext(); else drawNext();
+  }, 1000);
   wireCardButtons(body, item, {
-    /* 唸對就自動跳下一個詞（自己按「我唸對了」也一樣），不用再按「下一個」 */
-    onMic: function(root, btn){ cardMic(root, btn, item, autoAdvance, null); },
-    onSelf: function(ok){ if(ok){ praise(body, "唸對了！你好棒！"); autoAdvance(); } }
+    /* 唸對只解鎖「下一個」，不再自動跳題；等她自己按了才往下走 */
+    onMic: function(root, btn){ cardMic(root, btn, item, unlockNext, null); },
+    onSelf: function(ok){ if(ok){ praise(body, "唸對了！你好棒！"); unlockNext(); } }
   });
   if(replay){
     var prevBtn = body.querySelector("[data-prev]");
@@ -1263,7 +1217,7 @@ function renderLearnCard(){
    可以再考一次，考新學的那一批；還沒考的話，加學的詞會接在今天的
    新詞清單後面，之後的小考照原本邏輯從還沒考過的新詞出題。 */
 function startAdvanceLearn(){
-  if(counts().unseen === 0){ toast("都學完了，你好厲害！"); return; }
+  if(counts().unseen === 0){ toast("全部的詞都學完了，你好厲害！"); return; }
   ensureDay();
   state.day.extraQuota = (state.day.extraQuota || 0) + state.settings.dailyNew;
   var lg = logToday();
@@ -1375,13 +1329,13 @@ function finishSession(){
   var showAdv = (was==="learn" || was==="review") && newRemaining() === 0 && dueList().length === 0 && counts().unseen > 0;
   body.innerHTML = '<div class="card complete-card"><div style="font-size:52px;">🌟</div>'+
     '<div class="big">'+(was==="learn" ? "新詞學完了！" : (was==="replay" ? "今天的新詞又看了一次！" : "複習完了！"))+"</div>"+
-    "<p>你好棒！</p></div>"+
+    "<p>你今天好認真，做得很好。</p></div>"+
     '<div class="sess-foot">'+
     /* 複習模式練完不再跳小考：當天小考只考一次，要考從首頁進 */
     (was!=="replay" && q.eligible && !q.done ? '<button class="btn warm" id="btn-to-quiz" style="min-height:64px;font-size:22px;">來小考（10 題）</button>' : "")+
-    (showAdv ? '<button class="btn" id="btn-advance-after-session">再闖一關</button>' : "")+
+    (showAdv ? '<button class="btn" id="btn-advance-after-session">再學下一批新詞</button>' : "")+
     '<button class="btn" id="btn-to-home">回首頁</button>'+
-    '<button class="btn warm share-big" id="btn-share-done" style="margin-top:0;">跟爸爸說</button></div>';
+    '<button class="btn warm share-big" id="btn-share-done" style="margin-top:0;">告訴爸爸我練完了</button></div>';
   show("session");
   document.getElementById("btn-to-home").addEventListener("click", renderHome);
   document.getElementById("btn-share-done").addEventListener("click", openSummary);
@@ -1439,7 +1393,7 @@ function renderQuizCard(){
   var body = document.getElementById("sess-body");
   /* only the word: no zhuyin, no sound hint — she reads the word aloud */
   body.innerHTML = '<div class="card"><div class="word-line" style="font-size:clamp(50px,17vw,86px);margin-top:0;">'+item.word+"</div>"+
-    '<p style="font-size:19px;color:var(--ink2);margin:10px 0 0;">大聲唸出來</p>'+
+    '<p style="font-size:19px;color:var(--ink2);margin:10px 0 0;">看著這個詞語，大聲唸出來。</p>'+
     '<div class="praise" data-praise></div>'+
     '<div data-answer></div>'+
     '<div class="card-btns" style="grid-template-columns:1fr;">'+
@@ -1537,8 +1491,8 @@ function finishQuiz(){
       : "<p>全部都唸對了，你好厲害！</p>")+
     "</div>"+
     '<div class="sess-foot"><button class="btn" id="btn-to-home2">回首頁</button>'+
-    (counts().unseen > 0 ? '<button class="btn" id="btn-advance-after-quiz">再闖一關</button>' : "")+
-    '<button class="btn warm share-big" id="btn-share-done2" style="margin-top:0;">跟爸爸說</button></div>';
+    (counts().unseen > 0 ? '<button class="btn" id="btn-advance-after-quiz">再學下一批新詞</button>' : "")+
+    '<button class="btn warm share-big" id="btn-share-done2" style="margin-top:0;">告訴爸爸我練完了</button></div>';
   show("session");
   document.getElementById("btn-to-home2").addEventListener("click", renderHome);
   document.getElementById("btn-share-done2").addEventListener("click", openSummary);
@@ -1694,7 +1648,7 @@ function init(){
   document.getElementById("btn-goto-settings").addEventListener("click", function(){ show("settings"); });
   document.querySelectorAll("[data-back]").forEach(function(b){ b.addEventListener("click", renderHome); });
   document.getElementById("btn-sess-back").addEventListener("click", function(){ sess = null; renderHome(); });
-  document.getElementById("btn-start-learn").addEventListener("click", homeLearnClick);
+  document.getElementById("btn-start-learn").addEventListener("click", startLearn);
   document.getElementById("btn-start-review").addEventListener("click", startReview);
   document.getElementById("btn-start-quiz").addEventListener("click", startQuiz);
   document.getElementById("btn-start-advance").addEventListener("click", startAdvanceLearn);
@@ -1713,7 +1667,7 @@ function init(){
     state.settings.dailyNew = Math.min(30, state.settings.dailyNew + 1); save(); drawStep();
   });
   document.getElementById("sr-status").textContent = SR_OK
-    ? "這支手機可以聽你唸：按「我唸唸看」會先「叮—叮」兩聲表示開始聽，唸完會再輕響一聲；其他按鈕按下去也都有短短的提示音。唸對了會立刻跳星星加聲音，並自動跳到下一題，不用再按；唸錯會溫柔提醒再試一次。"
+    ? "這支手機可以聽你唸：按「我唸唸看」會先「叮—叮」兩聲表示開始聽，唸完會再輕響一聲；其他按鈕按下去也都有短短的提示音。學新詞的時候，唸對了會立刻跳星星加聲音，「下一個」就會亮起來，要自己按了才往下走；還沒唸對也沒關係，等 5 秒「下一個」也會亮起來，一樣可以按。唸錯會溫柔提醒再試一次。"
     : "這支手機不能聽你唸，會改成「聽發音、跟著唸」：先聽發音，再跟著唸出來。按「我唸唸看」和點其他按鈕時，都會有短短的提示音回饋。";
   var resetArmed = false, resetBtn = document.getElementById("btn-reset");
   resetBtn.addEventListener("click", function(){
