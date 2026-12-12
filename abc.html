@@ -1,0 +1,1218 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="app-version" content="1" />
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+<meta http-equiv="Pragma" content="no-cache" />
+<meta http-equiv="Expires" content="0" />
+<script>
+/* ===== 版號與強制更新（取自認詞／打字練習） =====
+   版號只有一個來源：window.APP_VERSION（發新版時，把它和上方 meta 的
+   app-version 一起 +1）。每次打開這一頁、或從主畫面回到這一頁時，
+   都用 cache:"no-store" 抓一次伺服器上的最新版 HTML 來比版號；
+   伺服器版號比較新，就帶著 ?_v=新版號 重新載入。抓不到或比不出來
+   就安靜跳過，不打擾練習。 */
+window.APP_VERSION = 1;
+(function(){
+  var lastCheck = 0;
+  function currentBust(){
+    try{
+      var m = /[?&]_v=(\d+)/.exec(window.location.search || "");
+      return m ? parseInt(m[1], 10) : 0;
+    }catch(e){ return 0; }
+  }
+  function check(manual, done){
+    var now = Date.now();
+    if(!manual && now - lastCheck < 15000){ if(done) done("skip"); return; }
+    lastCheck = now;
+    if(!window.fetch){ if(done) done("error"); return; }
+    try{
+      fetch(window.location.pathname, { cache:"no-store", headers:{ "Cache-Control":"no-cache" } })
+      .then(function(r){ return r.ok ? r.text() : null; })
+      .then(function(txt){
+        if(!txt){ if(done) done("error"); return; }
+        var m = /name="app-version" content="(\d+)"/.exec(txt);
+        if(!m){ if(done) done("error"); return; }
+        var remote = parseInt(m[1], 10);
+        if(remote > window.APP_VERSION && currentBust() < remote){
+          var q = window.location.search || "";
+          if(/[?&]_v=\d+/.test(q)) q = q.replace(/_v=\d+/, "_v=" + remote);
+          else q = q + (q ? "&" : "?") + "_v=" + remote;
+          window.location.replace(window.location.pathname + q + (window.location.hash || ""));
+          return;
+        }
+        if(done) done("current");
+      })
+      .catch(function(){ if(done) done("error"); });
+    }catch(e){ if(done) done("error"); }
+  }
+  window.checkForUpdate = check;
+  check(false);
+  window.addEventListener("pageshow", function(e){ if(e.persisted) check(false); });
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) check(false); });
+})();
+</script>
+<meta name="theme-color" content="#e8f6ff" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#14213b" media="(prefers-color-scheme: dark)" />
+<meta name="apple-mobile-web-app-title" content="英文字母練習" />
+<title>認識英文字母</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#e8f6ff; --surface:#ffffff; --surface2:#fff1cf; --ink:#20344d; --ink2:#5b7186;
+    --line:#cfe8f7; --accent:#ff6b4a; --accent-ink:#ffffff; --accent-soft:#d9f7e3;
+    --warm:#ffc531; --warm-soft:#ffe9a8; --danger:#ff5252; --known:#2d9cdb;
+    --green:#22b573; --amber:#ff9f1c; --blue:#2d9cdb; --pink:#ff6b9d;
+    --shadow:0 12px 32px rgba(31,90,140,.13), 0 2px 6px rgba(31,90,140,.07);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#14213b; --surface:#1e2e4d; --surface2:#27395e; --ink:#f4f9ff; --ink2:#a9c2dc;
+      --line:#33486e; --accent:#ff8a5c; --accent-ink:#ffffff; --accent-soft:#1e4636;
+      --warm:#ffd166; --warm-soft:#4a3a12; --danger:#ff7b72; --known:#56ccf2;
+      --shadow:0 12px 32px rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+    line-height:1.5;line-break:strict;}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+  .wrap{max-width:560px;margin:0 auto;padding:16px 16px 40px;}
+  .view{display:none;}
+  .view.on{display:block;}
+  .abc-font{font-family:"Andika","Arial Rounded MT Bold",ui-rounded,system-ui,sans-serif;}
+
+  /* ---------- home ---------- */
+  .home-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 10px;flex-wrap:wrap;}
+  .home-head h1{font-size:26px;font-weight:900;margin:0;letter-spacing:.02em;}
+  .abc-deco{letter-spacing:.04em;}
+  .abc-deco .c1{color:var(--accent);} .abc-deco .c2{color:var(--amber);}
+  .abc-deco .c3{color:var(--green);} .abc-deco .c4{color:var(--blue);}
+  .icon-btn{min-width:62px;min-height:62px;padding:10px 16px;border-radius:16px;background:var(--surface);
+    font-size:19px;font-weight:900;box-shadow:var(--shadow);}
+  .version-line{text-align:center;margin:0 0 14px;}
+  .version-pill{display:inline-block;background:var(--warm);color:#231a02;font-size:16px;font-weight:900;
+    padding:6px 18px;border-radius:99px;box-shadow:var(--shadow);letter-spacing:.06em;}
+  .mode-card{background:var(--surface);border-radius:28px;padding:20px;margin-bottom:14px;box-shadow:var(--shadow);
+    position:relative;overflow:hidden;}
+  .mode-card::before{content:"";position:absolute;inset:0 0 auto 0;height:10px;}
+  .mode-card.upper::before{background:linear-gradient(90deg,#ff6b4a,#ff9f1c,#ffc531);}
+  .mode-card.lower::before{background:linear-gradient(90deg,#2d9cdb,#22b573,#ffc531);}
+  .mode-top{display:flex;align-items:center;gap:14px;}
+  .mode-glyph{flex:0 0 auto;width:84px;height:84px;border-radius:24px;display:flex;align-items:center;justify-content:center;
+    font-size:44px;font-weight:700;line-height:1;}
+  .mode-card.upper .mode-glyph{background:#ffe3d9;color:#e04e2a;}
+  .mode-card.lower .mode-glyph{background:#d6efff;color:#1b7fc1;}
+  @media (prefers-color-scheme: dark){
+    .mode-card.upper .mode-glyph{background:#4a2a1e;color:#ffb59d;}
+    .mode-card.lower .mode-glyph{background:#1d3a52;color:#8fd0f5;}
+  }
+  .mode-name{font-size:24px;font-weight:900;}
+  .mode-sub{font-size:16px;color:var(--ink2);font-weight:700;margin-top:2px;}
+  .mode-sub .done-today{color:#1f9d63;}
+  @media (prefers-color-scheme: dark){ .mode-sub .done-today{color:#5bd99a;} }
+  .bar{height:12px;border-radius:99px;background:var(--surface2);overflow:hidden;margin-top:14px;}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffc531,#ff6b4a,#22b573);border-radius:99px;transition:width .4s;}
+  .chips-letters{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;}
+  .lchip{width:40px;height:44px;border-radius:13px;background:var(--surface2);color:var(--ink2);
+    font-size:21px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0;}
+  .lchip.learning{background:var(--warm-soft);color:#9a6206;}
+  .lchip.mastered{background:var(--accent-soft);color:#1f9d63;}
+  @media (prefers-color-scheme: dark){
+    .lchip.learning{color:#ffd166;}
+    .lchip.mastered{color:#5bd99a;}
+  }
+  .mode-card .btn{width:100%;margin-top:16px;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:68px;padding:14px 26px;
+    border-radius:22px;font-size:22px;font-weight:900;background:var(--accent);color:var(--accent-ink);box-shadow:var(--shadow);
+    background-image:linear-gradient(115deg,#ff6b4a 0%,#ff8a3d 45%,#ff5277 90%,#ff6b4a 130%);
+    background-size:220% 100%;animation:btnFlow 3.4s ease-in-out infinite;letter-spacing:.03em;}
+  .btn:disabled{opacity:.45;cursor:default;}
+  .btn.ghost{background:var(--surface);color:var(--ink);border:2px solid var(--line);background-image:none;animation:none;}
+  .btn.listen{background:#d6efff;color:var(--ink);background-image:none;animation:none;}
+  .btn.mic{background:#ffe3d9;color:#c2431f;background-image:none;animation:none;}
+  .btn.mic.listening{background:var(--accent);color:#fff;animation:micPulse 1s ease-in-out infinite;}
+  @keyframes micPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.04);}}
+  @keyframes btnFlow{0%,100%{background-position:0% 50%;}50%{background-position:100% 50%;}}
+  .btn,.icon-btn,.back-btn,.danger-btn,.lchip,.opt-btn{
+    -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+    transition:transform .22s cubic-bezier(.34,1.56,.64,1),filter .12s ease,box-shadow .15s ease;
+  }
+  .btn:active,.icon-btn:active,.back-btn:active,.danger-btn:active,.lchip:active,.opt-btn:active{transform:scale(.92);filter:brightness(1.09);}
+  @keyframes tapPop{0%{transform:scale(.92);}55%{transform:scale(1.055);}100%{transform:scale(1);}}
+  .tap-pop{animation:tapPop .3s cubic-bezier(.34,1.56,.64,1);}
+  .home-note{text-align:center;color:var(--ink2);font-size:15px;margin-top:12px;}
+  .share-big{display:flex;width:100%;margin-top:4px;min-height:88px;font-size:26px;border-radius:22px;}
+
+  /* ---------- session ---------- */
+  .sess-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+  .back-btn{min-width:62px;min-height:62px;border-radius:16px;background:var(--surface);font-size:24px;font-weight:900;box-shadow:var(--shadow);}
+  .sess-title{font-size:20px;font-weight:900;}
+  .sess-count{margin-left:auto;font-size:17px;color:var(--ink2);font-weight:900;}
+  .dots{display:flex;gap:3px;margin:0 2px 14px;}
+  .dots i{flex:1;height:8px;border-radius:99px;background:var(--line);}
+  .dots i.done{background:var(--green);}
+  .dots i.cur{background:var(--warm);}
+  .card{background:var(--surface);border-radius:30px;box-shadow:var(--shadow);padding:30px 22px 26px;text-align:center;position:relative;overflow:hidden;}
+  .letter-stage{position:relative;padding:6px 0 2px;}
+  .letter-blob{position:absolute;left:50%;top:50%;width:230px;height:230px;transform:translate(-50%,-52%);
+    border-radius:46% 54% 58% 42%/52% 44% 56% 48%;opacity:.55;pointer-events:none;}
+  .big-letter{position:relative;font-size:150px;font-weight:700;line-height:1.05;padding:0;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;}
+  .emoji-badge{position:absolute;right:6px;top:2px;width:76px;height:76px;border-radius:50%;background:var(--surface2);
+    display:flex;align-items:center;justify-content:center;font-size:42px;box-shadow:var(--shadow);}
+  .word-line{font-size:38px;font-weight:700;letter-spacing:.02em;margin-top:2px;}
+  .word-line .hl{color:var(--accent);}
+  .word-hint{font-size:17px;font-weight:700;color:var(--ink2);margin-top:10px;}
+  .praise{display:none;margin:14px auto 0;max-width:440px;background:var(--warm-soft);color:var(--ink);
+    border-radius:16px;padding:12px 14px;font-size:20px;font-weight:800;}
+  .praise.on{display:block;animation:praisePop .45s cubic-bezier(.2,.9,.3,1.25);}
+  .praise .star{color:var(--warm);font-size:24px;display:inline-block;animation:starBounce .55s ease;}
+  @keyframes praisePop{0%{transform:scale(.92);opacity:0;}60%{transform:scale(1.03);opacity:1;}100%{transform:scale(1);opacity:1;}}
+  @keyframes starBounce{0%{transform:translateY(0) scale(1);}40%{transform:translateY(-6px) scale(1.25);}100%{transform:translateY(0) scale(1);}}
+  .card-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px;}
+  .card-btns .btn{min-height:68px;font-size:21px;padding:12px 8px;white-space:nowrap;}
+  .self-btns{display:none;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;}
+  .self-btns.on{display:grid;}
+  .self-btns .btn{min-height:62px;font-size:20px;padding:10px 8px;}
+  .sess-foot{display:grid;gap:12px;margin-top:16px;}
+  .sess-foot>.btn{min-height:80px;font-size:24px;}
+  .next-note{text-align:center;color:var(--ink2);font-size:15.5px;font-weight:700;margin-top:12px;}
+
+  /* ---------- quiz ---------- */
+  .quiz-q{font-size:22px;font-weight:900;text-align:center;margin:2px 0 4px;}
+  .quiz-sub{text-align:center;color:var(--ink2);font-size:16px;font-weight:700;margin-bottom:14px;}
+  .opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px;}
+  .opt-btn{min-height:104px;border-radius:26px;background:var(--surface2);font-size:56px;font-weight:700;
+    box-shadow:var(--shadow);color:var(--ink);padding:10px;}
+  .opt-btn.right{background:var(--accent-soft);color:#1f9d63;outline:4px solid var(--green);outline-offset:-4px;}
+  .opt-btn.wrongpick{background:#ffe0e0;color:#c62828;outline:4px solid var(--danger);outline-offset:-4px;}
+  @media (prefers-color-scheme: dark){
+    .opt-btn.right{color:#5bd99a;}
+    .opt-btn.wrongpick{background:#4a2020;color:#ff9d94;}
+  }
+  .opt-btn:disabled{cursor:default;}
+  .quiz-listen-big{display:flex;width:100%;min-height:84px;font-size:24px;margin-top:6px;}
+  .skip-link{display:block;margin:14px auto 0;min-height:48px;padding:10px 18px;font-size:17px;font-weight:700;
+    color:var(--known);text-decoration:underline;text-underline-offset:4px;}
+
+  /* ---------- result / summary ---------- */
+  .complete-card{text-align:center;padding:34px 20px;}
+  .complete-card>div:first-child{display:inline-block;animation:bigStar 0.85s ease-in-out infinite alternate;}
+  @keyframes bigStar{from{transform:translateY(0) scale(1) rotate(-5deg);}to{transform:translateY(-10px) scale(1.14) rotate(6deg);}}
+  .complete-card .big{font-size:30px;font-weight:900;margin:8px 0 4px;}
+  .complete-card p{font-size:18px;color:var(--ink2);margin:4px 0;}
+  .result-rows{text-align:left;margin-top:16px;display:grid;gap:10px;}
+  .result-row{background:var(--surface2);border-radius:18px;padding:14px 16px;font-size:18px;font-weight:800;}
+  .result-row small{display:block;font-size:15.5px;color:var(--ink2);font-weight:700;margin-top:3px;}
+  .sum-text{white-space:pre-wrap;text-align:left;background:var(--surface2);border-radius:18px;padding:16px;
+    font-size:17px;line-height:1.7;word-break:break-word;margin-top:16px;}
+
+  /* ---------- settings ---------- */
+  .set-card{background:var(--surface);border-radius:28px;padding:22px 18px;box-shadow:var(--shadow);margin-bottom:14px;}
+  .set-card h2{font-size:20px;font-weight:900;margin:0 0 6px;}
+  .set-card p{font-size:16px;color:var(--ink2);margin:0 0 12px;}
+  .danger-btn{color:var(--danger);font-weight:900;font-size:19px;min-height:60px;padding:10px 16px;border:1.5px solid var(--danger);border-radius:16px;width:100%;background:var(--surface);}
+  .danger-btn.armed{background:var(--danger);color:#fff;}
+
+  /* ---------- toast / star burst ---------- */
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);
+    padding:13px 20px;border-radius:99px;font-size:17px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0);}
+  .star-burst{position:fixed;inset:0;pointer-events:none;z-index:90;overflow:hidden;}
+  .star-burst span{position:absolute;line-height:1;text-shadow:0 2px 8px rgba(30,60,90,.25);
+    animation:burstFly .9s cubic-bezier(.17,.67,.35,1) forwards;will-change:transform,opacity;}
+  @keyframes burstFly{
+    0%{transform:translate(-50%,-50%) scale(.35) rotate(0deg);opacity:1;}
+    65%{opacity:1;}
+    100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.2) rotate(var(--rot));opacity:0;}
+  }
+  @media (prefers-color-scheme: dark){ .btn.listen{background:#27395e;} .btn.mic{background:#4a2a1e;color:#ffb59d;} }
+  @media (prefers-reduced-motion: reduce){
+    .btn,.tap-pop,.praise.on,.praise .star,.complete-card>div:first-child,.btn.mic.listening{animation:none;}
+    .btn,.icon-btn,.back-btn,.danger-btn,.lchip,.opt-btn{transition:none;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- home -->
+  <div class="view on" id="view-home">
+    <div class="home-head">
+      <h1>認識英文字母 <span class="abc-deco abc-font"><span class="c1">A</span><span class="c2">B</span><span class="c3">C</span><span class="c4">!</span></span></h1>
+      <button class="icon-btn" id="btn-settings">設定</button>
+    </div>
+    <div class="version-line"><span class="version-pill">第 <span class="app-ver">1</span> 版</span></div>
+    <div id="mode-cards"></div>
+    <button class="btn share-big" id="btn-share-home">傳給爸爸</button>
+    <p class="home-note">每天把 26 個字母唸一遍，大小寫分開練。練完按這裡，傳給爸爸。</p>
+  </div>
+
+  <!-- learn / quiz session -->
+  <div class="view" id="view-session">
+    <div class="sess-head">
+      <button class="back-btn" id="btn-back">‹</button>
+      <div class="sess-title" id="sess-title">大寫字母</div>
+      <div class="sess-count" id="sess-count"></div>
+    </div>
+    <div class="dots" id="sess-dots"></div>
+    <div id="sess-body"></div>
+  </div>
+
+  <!-- result -->
+  <div class="view" id="view-result">
+    <div class="card complete-card">
+      <div style="font-size:72px;">⭐</div>
+      <div class="big" id="result-title">今天練完了！</div>
+      <p id="result-sub"></p>
+      <div class="result-rows" id="result-rows"></div>
+      <div class="sum-text" id="result-report"></div>
+      <button class="btn share-big" id="btn-share-result">傳給爸爸</button>
+      <div class="sess-foot">
+        <button class="btn ghost" id="btn-result-home">回首頁</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- settings -->
+  <div class="view" id="view-settings">
+    <div class="sess-head">
+      <button class="back-btn" id="btn-settings-back">‹</button>
+      <div class="sess-title">設定</div>
+    </div>
+    <div class="set-card">
+      <h2>更新到最新版</h2>
+      <p id="update-line">現在是第 1 版。</p>
+      <button class="btn ghost" id="btn-check-update" style="width:100%;">檢查更新</button>
+    </div>
+    <div class="set-card">
+      <h2>重新開始</h2>
+      <p>把大寫和小寫的進度全部清掉，從頭開始練。</p>
+      <button class="danger-btn" id="btn-reset">清除全部進度</button>
+    </div>
+  </div>
+
+</div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+/* ================= 資料 =================
+   26 個字母，大小寫分開練、每天全部練一遍。代表單字固定一組，
+   學字母卡和小考都用同一組，孩子比較好記。 */
+var LETTERS = [
+  {L:"A", word:"Apple",     emoji:"🍎"},
+  {L:"B", word:"Banana",    emoji:"🍌"},
+  {L:"C", word:"Cat",       emoji:"🐱"},
+  {L:"D", word:"Dog",       emoji:"🐶"},
+  {L:"E", word:"Elephant",  emoji:"🐘"},
+  {L:"F", word:"Fish",      emoji:"🐟"},
+  {L:"G", word:"Grape",     emoji:"🍇"},
+  {L:"H", word:"Hat",       emoji:"🎩"},
+  {L:"I", word:"Ice cream", emoji:"🍦"},
+  {L:"J", word:"Juice",     emoji:"🧃"},
+  {L:"K", word:"Kite",      emoji:"🪁"},
+  {L:"L", word:"Lion",      emoji:"🦁"},
+  {L:"M", word:"Monkey",    emoji:"🐵"},
+  {L:"N", word:"Nose",      emoji:"👃"},
+  {L:"O", word:"Orange",    emoji:"🍊"},
+  {L:"P", word:"Pig",       emoji:"🐷"},
+  {L:"Q", word:"Queen",     emoji:"👸"},
+  {L:"R", word:"Rabbit",    emoji:"🐰"},
+  {L:"S", word:"Sun",       emoji:"☀️"},
+  {L:"T", word:"Tiger",     emoji:"🐯"},
+  {L:"U", word:"Umbrella",  emoji:"☂️"},
+  {L:"V", word:"Violin",    emoji:"🎻"},
+  {L:"W", word:"Whale",     emoji:"🐳"},
+  {L:"X", word:"X-ray",     emoji:"🩻"},
+  {L:"Y", word:"Yo-yo",     emoji:"🪀"},
+  {L:"Z", word:"Zebra",     emoji:"🦓"}
+];
+var BY = {};
+LETTERS.forEach(function(it){ BY[it.L] = it; });
+/* 每張卡的顏色，照順序輪替，讓 26 張卡看起來活潑但不亂 */
+var PALETTE = [
+  {fg:"#e04e2a", bg:"#ffe3d9"}, {fg:"#d97c06", bg:"#ffedd2"},
+  {fg:"#1f9d63", bg:"#d9f7e3"}, {fg:"#1b7fc1", bg:"#d6efff"},
+  {fg:"#c2437f", bg:"#ffe0ee"}, {fg:"#6a4fc4", bg:"#e6e0ff"}
+];
+function colorOf(idx){ return PALETTE[idx % PALETTE.length]; }
+function glyph(mode, L){ return mode === "upper" ? L : L.toLowerCase(); }
+function modeName(mode){ return mode === "upper" ? "大寫字母" : "小寫字母"; }
+
+/* ================= 唸讀判讀：接受清單 =================
+   孩子唸字母名稱，en-US 辨識常把同音詞寫出來（B→bee、C→see、
+   U→you、Y→why、I→eye），所以每個字母都準備一組接受寫法。
+   判讀規則（比照認詞練習）：
+   - 辨識結果裡有目標字母的接受寫法 → 唸對。
+   - 辨識結果正好是「另一個字母」的名稱 → 判錯（例如要唸 D 卻聽成 B）。
+   - 都不是 → 聽不清楚，溫和請她再試，不算錯。
+   多個候選結果（alternatives）照順序看，第一個能下判斷的為準：
+   辨識引擎最有把握的那個若是別的字母，就不被後面的猜測翻案。 */
+/* JUDGE-BEGIN */
+var ACCEPT = {
+  A:["a","ay","eh"],
+  B:["b","bee","be"],
+  C:["c","see","sea"],
+  D:["d","dee"],
+  E:["e","ee"],
+  F:["f","ef","eff"],
+  G:["g","gee","jee"],
+  H:["h","aitch"],
+  I:["i","eye","aye"],
+  J:["j","jay"],
+  K:["k","kay","okay"],
+  L:["l","el","ell"],
+  M:["m","em","am"],
+  N:["n","en","in"],
+  O:["o","oh","owe"],
+  P:["p","pee","pea"],
+  Q:["q","cue","queue"],
+  R:["r","are","ar"],
+  S:["s","ess"],
+  T:["t","tee","tea"],
+  U:["u","you","yew"],
+  V:["v","vee"],
+  W:["w","doubleu","doubleyou"],
+  X:["x","ex"],
+  Y:["y","why","wye"],
+  Z:["z","zee","zed"]
+};
+/* 反查表：寫法 → 是哪個字母（判「唸成別的字母」用） */
+var NAME_OF = {};
+Object.keys(ACCEPT).forEach(function(L){
+  ACCEPT[L].forEach(function(w){ if(!(w in NAME_OF)) NAME_OF[w] = L; });
+});
+function normTokens(text){
+  return (text || "").toLowerCase().replace(/[^a-z\s-]/g, " ").split(/[\s-]+/)
+    .filter(function(t){ return t.length > 0; });
+}
+/* judgeLetter(target, alternatives) → "pass" | "wrong" | "unclear"
+   alternatives 是辨識引擎給的候選文字陣列（把握度由高到低）。 */
+function judgeLetter(target, alternatives){
+  for(var i = 0; i < alternatives.length; i++){
+    var toks = normTokens(alternatives[i]);
+    if(!toks.length) continue;
+    /* 先比整句連寫（W 的 "double you" 連起來才是 doubleyou，
+       不然會先被 token "you" 誤判成 U），再逐字比對 */
+    var cands = [toks.join("")].concat(toks);
+    var hit = null;
+    for(var j = 0; j < cands.length; j++){
+      if(NAME_OF[cands[j]]){ hit = NAME_OF[cands[j]]; break; }
+    }
+    if(hit === target) return "pass";
+    if(hit) return "wrong";
+    /* 這個候選聽不出是哪個字母，看下一個候選 */
+  }
+  return "unclear";
+}
+/* JUDGE-END */
+
+/* ================= 進度儲存 =================
+   localStorage key abcV1。大小寫分開記狀態：沒記錄＝還沒開始、
+   "learning"＝正在學、"mastered"＝已學會。days 記每天練了沒和小考成績。
+   localStorage 不可用（無痕模式等）就只存在記憶體，頁面照常能用。 */
+var KEY = "abcV1";
+var state = loadState();
+function freshState(){ return { v:1, upper:{}, lower:{}, days:{} }; }
+function loadState(){
+  try{
+    var s = JSON.parse(localStorage.getItem(KEY));
+    if(s && s.upper && s.lower && s.days) return s;
+  }catch(e){}
+  return freshState();
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+}
+function todayStr(){
+  var d = new Date();
+  function p(n){ return (n < 10 ? "0" : "") + n; }
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+function dayLog(){
+  var t = todayStr();
+  if(!state.days[t]) state.days[t] = {};
+  return state.days[t];
+}
+function statusOf(mode, L){ return state[mode][L] || "unseen"; }
+function setStatus(mode, L, st){
+  /* 已學會的不降級：之後小考答錯才改回正在學（小考那邊直接寫），
+     學字母流程只把還沒開始的標成正在學。 */
+  if(st === "learning" && statusOf(mode, L) === "mastered") return;
+  state[mode][L] = st;
+  save();
+}
+function counts(mode){
+  var c = { mastered:0, learning:0, unseen:0 };
+  LETTERS.forEach(function(it){ c[statusOf(mode, it.L)]++; });
+  return c;
+}
+function lettersWith(mode, st){
+  return LETTERS.filter(function(it){ return statusOf(mode, it.L) === st; })
+    .map(function(it){ return glyph(mode, it.L); });
+}
+
+/* ================= speech out (TTS, en-US) =================
+   沿用打字練習修好的做法：等聲音清單載好再唸、cancel 後停 120 毫秒
+   再唸（iOS 上 cancel 後立刻 speak 會把新句子一起取消）、唸之前先
+   resume、沒開始唸就重試一次，再不行用提示告訴孩子。差別只在挑
+   en-US 的聲音、語速放慢一點給孩子聽。 */
+var cachedVoice = null;
+function pickVoice(){
+  try{
+    var vs = speechSynthesis.getVoices();
+    var v = vs.filter(function(x){ return /^en[-_]US/i.test(x.lang); })[0]
+        || vs.filter(function(x){ return /^en/i.test(x.lang); })[0];
+    return v || null;
+  }catch(e){ return null; }
+}
+function refreshVoice(){ var v = pickVoice(); if(v) cachedVoice = v; }
+if("speechSynthesis" in window){
+  speechSynthesis.onvoiceschanged = refreshVoice;
+  refreshVoice();
+}
+function speak(text, rate, done){
+  if(!("speechSynthesis" in window)){
+    toast("這支手機沒有語音功能，沒辦法唸給你聽。");
+    if(done) done();
+    return;
+  }
+  var job = { finished:false };
+  var vs = [];
+  try{ vs = speechSynthesis.getVoices() || []; }catch(e){}
+  if(!vs.length){
+    var waited = false;
+    var to = setTimeout(function(){ if(!waited){ waited = true; doSpeak(text, rate, done, 0, job); } }, 1200);
+    var once = function(){
+      if(waited) return;
+      waited = true;
+      clearTimeout(to);
+      refreshVoice();
+      doSpeak(text, rate, done, 0, job);
+    };
+    try{ speechSynthesis.addEventListener("voiceschanged", once); }catch(e){ once(); return; }
+    setTimeout(function(){ try{ speechSynthesis.removeEventListener("voiceschanged", once); }catch(e){} }, 1500);
+    return;
+  }
+  doSpeak(text, rate, done, 0, job);
+}
+function doSpeak(text, rate, done, tried, job){
+  var retried = false;
+  function finish(){ if(job.finished) return; job.finished = true; if(done) done(); }
+  function retry(){
+    if(retried || job.finished) return;
+    retried = true;
+    doSpeak(text, rate, done, tried + 1, job);
+  }
+  try{ speechSynthesis.cancel(); }catch(e){}
+  setTimeout(function(){
+    if(job.finished) return;
+    var started = false;
+    try{
+      if(speechSynthesis.paused){ try{ speechSynthesis.resume(); }catch(e){} }
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-US"; u.rate = rate || 0.75;
+      var v = cachedVoice || pickVoice();
+      if(v){ u.voice = v; if(!cachedVoice) cachedVoice = v; }
+      u.onstart = function(){ started = true; };
+      u.onend = function(){ finish(); };
+      u.onerror = function(){
+        if(tried < 1 && !started){ retry(); }
+        else { toast("唸不出聲音，請檢查手機音量。"); finish(); }
+      };
+      speechSynthesis.speak(u);
+      setTimeout(function(){
+        if(!started && !job.finished){
+          if(tried < 1){ retry(); }
+          else { toast("唸不出聲音，請檢查手機音量。"); finish(); }
+        }
+      }, 900);
+    }catch(e){
+      if(tried < 1){ retry(); }
+      else { toast("唸不出聲音，請檢查手機音量。"); finish(); }
+    }
+  }, 120);
+}
+/* 唸字母＋代表單字，例如 "A. A is for Apple." */
+function speakLetter(item){
+  speak(item.L + ". " + item.L + " is for " + item.word + ".", 0.75);
+}
+/* 小考聽音題只唸字母名稱，不給單字提示 */
+function speakName(item){
+  speak(item.L + ".", 0.7);
+}
+
+/* ================= speech in (recognition) ================= */
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+var SR_OK = !!SR;
+/* Listen once. cb({verdict, heard, text, err}):
+   verdict 是 judgeLetter 的結果（pass/wrong/unclear）；
+   heard=false 表示沒收到可用的聲音（沒說話、麥克風被擋、錯誤），
+   呼叫端一律當「沒聽清楚，再試一次」，永遠不算答錯。 */
+function listenForLetter(target, cb){
+  if(!SR_OK){ cb({verdict:"unclear", heard:false, text:"", err:"no-sr"}); return null; }
+  var rec;
+  try{ rec = new SR(); }catch(e){ cb({verdict:"unclear", heard:false, text:"", err:"no-sr"}); return null; }
+  rec.lang = "en-US"; rec.interimResults = false; rec.maxAlternatives = 5;
+  var finished = false;
+  function finish(r){ if(!finished){ finished = true; cb(r); } }
+  rec.onresult = function(ev){
+    var alts = [];
+    for(var i = 0; i < ev.results.length; i++)
+      for(var j = 0; j < ev.results[i].length; j++)
+        alts.push(ev.results[i][j].transcript || "");
+    finish({ verdict: judgeLetter(target, alts), heard:true, text:alts.join(" / "), err:"" });
+  };
+  rec.onerror = function(ev){ finish({verdict:"unclear", heard:false, text:"", err:(ev && ev.error) || "error"}); };
+  rec.onend = function(){ setTimeout(function(){ finish({verdict:"unclear", heard:false, text:"", err:"ended"}); }, 60); };
+  try{ rec.start(); }catch(e){ finish({verdict:"unclear", heard:false, text:"", err:"start"}); }
+  return rec;
+}
+
+/* ================= views / toast ================= */
+function $(id){ return document.getElementById(id); }
+function show(name){
+  ["home","session","result","settings"].forEach(function(v){
+    $("view-" + v).classList.toggle("on", v === name);
+  });
+  window.scrollTo(0, 0);
+}
+var toastTimer = null;
+function toast(msg){
+  var t = $("toast");
+  t.textContent = msg;
+  t.classList.add("on");
+  if(toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("on"); }, 2400);
+}
+function praise(root, msg){
+  var p = root.querySelector("[data-praise]");
+  if(p){ p.innerHTML = '<span class="star">★</span> ' + msg; p.classList.add("on"); }
+}
+function esc(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+/* ================= home ================= */
+function renderHome(){
+  var wrap = $("mode-cards");
+  wrap.innerHTML = "";
+  ["upper","lower"].forEach(function(mode){
+    var c = counts(mode);
+    var today = dayLog()[mode];
+    var doneToday = !!(today && today.learned);
+    var quizToday = today && today.quiz;
+    var sub = "已學會 " + c.mastered + " / 26 個";
+    if(c.learning) sub += "・正在學 " + c.learning + " 個";
+    sub += doneToday
+      ? '・<span class="done-today">今天練完了 ✓</span>'
+      : "・今天還沒練";
+    if(quizToday) sub += "・小考 " + quizToday.score + "/" + quizToday.total;
+    var chips = LETTERS.map(function(it){
+      var st = statusOf(mode, it.L);
+      return '<button class="lchip abc-font ' + (st === "unseen" ? "" : st) +
+        '" data-chip="' + it.L + '" aria-label="字母 ' + glyph(mode, it.L) + '">' +
+        glyph(mode, it.L) + "</button>";
+    }).join("");
+    var card = document.createElement("div");
+    card.className = "mode-card " + mode;
+    card.innerHTML =
+      '<div class="mode-top">' +
+        '<div class="mode-glyph abc-font">' + (mode === "upper" ? "Aa" : "aA") + "</div>" +
+        "<div>" +
+          '<div class="mode-name">' + modeName(mode) + "</div>" +
+          '<div class="mode-sub">' + sub + "</div>" +
+        "</div>" +
+      "</div>" +
+      '<div class="bar"><i style="width:' + Math.round(c.mastered / 26 * 100) + '%"></i></div>' +
+      '<div class="chips-letters">' + chips + "</div>" +
+      '<button class="btn" data-start="' + mode + '">' +
+        (doneToday ? "再練一次" : "開始練習") + "</button>";
+    wrap.appendChild(card);
+  });
+  /* 點首頁的字母小卡可以先聽發音，暖身也好玩 */
+  wrap.querySelectorAll("[data-chip]").forEach(function(ch){
+    ch.addEventListener("click", function(){ speakLetter(BY[ch.getAttribute("data-chip")]); });
+  });
+  wrap.querySelectorAll("[data-start]").forEach(function(b){
+    b.addEventListener("click", function(){ startLearn(b.getAttribute("data-start")); });
+  });
+}
+function goHome(){ sess = null; renderHome(); show("home"); }
+
+/* ================= 學字母 =================
+   每天全部 26 個、照 A→Z 順序，一次一張。「下一個」的規則跟認詞
+   第 25 版一致：一開始鎖住倒數 5 秒，唸對立即解鎖、不自動跳題；
+   沒唸對等滿 5 秒也能按。 */
+var sess = null;
+function renderDots(total, cur){
+  var html = "";
+  for(var i = 0; i < total; i++){
+    html += '<i class="' + (i < cur ? "done" : i === cur ? "cur" : "") + '"></i>';
+  }
+  $("sess-dots").innerHTML = html;
+}
+function wordHTML(item, mode){
+  /* 代表單字把開頭字母標色；小寫模式單字維持原樣（專有名詞式寫法），
+     標的是第一個字母，讓她把字母和單字連起來。 */
+  var w = item.word;
+  return '<span class="hl">' + esc(w.charAt(0)) + "</span>" + esc(w.slice(1));
+}
+function letterCardHTML(item, mode, idx){
+  var col = colorOf(idx);
+  return '<div class="card">' +
+    '<div class="letter-stage">' +
+      '<div class="letter-blob" style="background:' + col.bg + '"></div>' +
+      '<button class="big-letter abc-font" data-act="letter" style="color:' + col.fg +
+        '" aria-label="字母 ' + glyph(mode, item.L) + '，點我聽發音">' + glyph(mode, item.L) + "</button>" +
+      '<div class="emoji-badge" aria-hidden="true">' + item.emoji + "</div>" +
+    "</div>" +
+    '<div class="word-line abc-font">' + wordHTML(item, mode) + "</div>" +
+    '<div class="word-hint">點字母聽發音，再自己大聲唸唸看</div>' +
+    '<div class="praise" data-praise></div>' +
+    '<div class="card-btns">' +
+      '<button class="btn listen" data-act="listen">🔊 聽發音</button>' +
+      '<button class="btn mic" data-act="mic">' + (SR_OK ? "🎤 我唸唸看" : "🎤 跟著唸唸看") + "</button>" +
+    "</div>" +
+    '<div class="self-btns" data-self>' +
+      '<button class="btn" data-act="self-pass">我唸對了</button>' +
+      '<button class="btn ghost" data-act="self-fail">還不熟</button>' +
+    "</div>" +
+  "</div>";
+}
+function showSelf(root){
+  var self = root.querySelector("[data-self]");
+  if(self) self.classList.add("on");
+}
+/* 麥克風行為（比照認詞）：
+   - 唸對 → 稱讚＋星星＋開心聲音，解鎖「下一個」。
+   - 聽成別的字母 → 溫和提醒＋唸一次正確發音，自己標記按鈕出現。
+   - 沒聽清楚／麥克風被擋 → 不算錯，請她再試，自己標記按鈕出現。
+   - 不支援辨識 → 唸慢一點給她跟讀，自己標記。 */
+function cardMic(root, btn, item, onPass){
+  if(SR_OK){
+    btn.classList.add("listening"); btn.textContent = "🎤 聽你唸…";
+    listenForLetter(item.L, function(r){
+      btn.classList.remove("listening"); btn.textContent = "🎤 我唸唸看";
+      if(r.verdict === "pass"){
+        praise(root, "唸對了！你好棒！");
+        if(window.playWin) playWin();
+        if(window.burstOver) burstOver(root.querySelector(".card") || root, 16);
+        if(onPass) onPass();
+      } else if(r.verdict === "wrong"){
+        praise(root, "差一點點，這個字母唸「" + item.L + "」。先聽一次，再大聲唸唸看！");
+        speakLetter(item);
+        showSelf(root);
+      } else if(r.err === "not-allowed" || r.err === "service-not-allowed" || r.err === "audio-capture"){
+        praise(root, "沒關係，麥克風現在聽不到聲音。先聽一次發音，跟著唸，再自己按「我唸對了」。");
+        speakLetter(item);
+        showSelf(root);
+      } else {
+        praise(root, "沒有聽清楚，再大聲一點唸一次！");
+        showSelf(root);
+      }
+    });
+  } else {
+    speak(item.L + ". " + item.L + " is for " + item.word + ".", 0.6);
+    praise(root, "仔細聽，跟著唸出這個字母：「" + item.L + "」");
+    showSelf(root);
+  }
+}
+function startLearn(mode){
+  sess = { type:"learn", mode:mode, i:0, _cardToken:0 };
+  renderLearnCard();
+}
+function renderLearnCard(){
+  sess._cardToken++;
+  var token = sess._cardToken;
+  var item = LETTERS[sess.i];
+  var mode = sess.mode;
+  var last = sess.i === LETTERS.length - 1;
+  $("sess-title").textContent = modeName(mode);
+  $("sess-count").textContent = "第 " + (sess.i + 1) + " 個／共 26 個";
+  renderDots(26, sess.i);
+  var body = $("sess-body");
+  body.innerHTML = letterCardHTML(item, mode, sess.i) +
+    '<p class="next-note">唸對了會自動跳下一個；還沒唸對，等 5 秒也可以按。</p>' +
+    '<div class="sess-foot"><button class="btn" data-next>' +
+      (last ? "學完了，來小考" : "下一個") + "</button></div>";
+  show("session");
+  /* 「下一個」鎖定邏輯：倒數 5、4、3、2、1，
+     唸對（判讀通過或按「我唸對了」）稱讚完自動跳下一張；
+     沒唸對顯示滿 5 秒解鎖，自己按「下一個」往下走。
+     舊卡計時器靠 token 作廢。 */
+  var nextBtn = body.querySelector("[data-next]");
+  var nextLabel = nextBtn.textContent;
+  var unlocked = false, remain = 5, nextTimer = null, advanced = false;
+  function drawNext(){
+    if(unlocked){ nextBtn.disabled = false; nextBtn.textContent = nextLabel; }
+    else { nextBtn.disabled = true; nextBtn.textContent = nextLabel + "（" + remain + "）"; }
+  }
+  function unlockNext(){
+    if(unlocked) return;
+    unlocked = true;
+    if(nextTimer){ clearInterval(nextTimer); nextTimer = null; }
+    drawNext();
+  }
+  function advance(){
+    if(advanced) return;
+    advanced = true;
+    setStatus(mode, item.L, "learning");
+    if(last){
+      var lg = dayLog();
+      if(!lg[mode]) lg[mode] = {};
+      lg[mode].learned = true;
+      save();
+      startQuiz(mode);
+    } else {
+      sess.i++;
+      renderLearnCard();
+    }
+  }
+  /* 唸對：先讓她看到稱讚和星星，停一下自動跳下一張，不用按 */
+  function passAndAdvance(){
+    unlockNext();
+    setTimeout(function(){
+      if(sess && sess.type === "learn" && sess._cardToken === token) advance();
+    }, 1400);
+  }
+  drawNext();
+  nextTimer = setInterval(function(){
+    if(!sess || sess._cardToken !== token){ clearInterval(nextTimer); nextTimer = null; return; }
+    remain--;
+    if(remain <= 0) unlockNext(); else drawNext();
+  }, 1000);
+  body.querySelector('[data-act="letter"]').addEventListener("click", function(){ speakLetter(item); });
+  body.querySelector('[data-act="listen"]').addEventListener("click", function(){ speakLetter(item); });
+  body.querySelector('[data-act="mic"]').addEventListener("click", function(){
+    cardMic(body, this, item, passAndAdvance);
+  });
+  body.querySelector('[data-act="self-pass"]').addEventListener("click", function(){
+    praise(body, "唸對了！你好棒！");
+    if(window.playWin) playWin();
+    if(window.burstOver) burstOver(body.querySelector(".card") || body, 16);
+    passAndAdvance();
+  });
+  body.querySelector('[data-act="self-fail"]').addEventListener("click", function(){
+    praise(body, "沒關係，先聽一次發音，之後小考還會再遇到它。");
+    speakLetter(item);
+  });
+  nextBtn.addEventListener("click", advance);
+  /* 換卡自動唸一次：孩子先聽到正確發音，也順便把語音引擎暖好 */
+  setTimeout(function(){
+    if(sess && sess.type === "learn" && sess._cardToken === token) speakLetter(item);
+  }, 350);
+}
+
+/* ================= 小考 =================
+   10 題，聽音選字母和看字母唸出來各 5 題、順序打散。
+   出題先挑還沒學會的（正在學＋還沒開始），不夠再補已學會的。
+   答對算已學會、答錯算正在學，結果頁列出來；答錯不懲罰，
+   顯示正確答案並唸一次。 */
+function shuffle(arr){
+  var a = arr.slice();
+  for(var i = a.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function startQuiz(mode){
+  var notYet = shuffle(LETTERS.filter(function(it){ return statusOf(mode, it.L) !== "mastered"; }));
+  var done = shuffle(LETTERS.filter(function(it){ return statusOf(mode, it.L) === "mastered"; }));
+  var picked = notYet.concat(done).slice(0, 10);
+  var types = shuffle(["listen","listen","listen","listen","listen",
+                       "speak","speak","speak","speak","speak"]);
+  sess = {
+    type:"quiz", mode:mode, i:0, score:0, wrong:[], _cardToken:0,
+    qs: picked.map(function(it, i){ return { L:it.L, qtype:types[i] }; })
+  };
+  renderQuizQ();
+}
+function quizAdvance(){
+  if(sess.i >= sess.qs.length - 1){ finishQuiz(); return; }
+  sess.i++;
+  renderQuizQ();
+}
+function recordAnswer(correct){
+  var q = sess.qs[sess.i];
+  if(correct){
+    sess.score++;
+    state[sess.mode][q.L] = "mastered";
+  } else {
+    sess.wrong.push(glyph(sess.mode, q.L));
+    state[sess.mode][q.L] = "learning";
+  }
+  save();
+}
+function renderQuizQ(){
+  sess._cardToken++;
+  var token = sess._cardToken;
+  var q = sess.qs[sess.i];
+  var item = BY[q.L];
+  var mode = sess.mode;
+  $("sess-title").textContent = modeName(mode) + "小考";
+  $("sess-count").textContent = "第 " + (sess.i + 1) + " 題／共 10 題";
+  renderDots(10, sess.i);
+  var body = $("sess-body");
+  var answered = false;
+  function nextFoot(){
+    return '<div class="sess-foot"><button class="btn" data-next>' +
+      (sess.i === sess.qs.length - 1 ? "看結果" : "下一題") + "</button></div>";
+  }
+  function showNext(){
+    var foot = document.createElement("div");
+    foot.innerHTML = nextFoot();
+    body.appendChild(foot.firstChild);
+    body.querySelector("[data-next]").addEventListener("click", quizAdvance);
+  }
+  if(q.qtype === "listen"){
+    var others = shuffle(LETTERS.filter(function(it){ return it.L !== q.L; })).slice(0, 3);
+    var opts = shuffle([item].concat(others));
+    body.innerHTML =
+      '<div class="card">' +
+        '<div class="quiz-q">聽一聽，是哪個字母？</div>' +
+        '<div class="quiz-sub">按下面的按鈕可以再聽一次</div>' +
+        '<button class="btn listen quiz-listen-big" data-act="replay">🔊 聽發音</button>' +
+        '<div class="praise" data-praise></div>' +
+        '<div class="opt-grid">' + opts.map(function(it){
+          return '<button class="opt-btn abc-font" data-opt="' + it.L + '">' + glyph(mode, it.L) + "</button>";
+        }).join("") + "</div>" +
+      "</div>";
+    show("session");
+    body.querySelector('[data-act="replay"]').addEventListener("click", function(){ speakName(item); });
+    body.querySelectorAll("[data-opt]").forEach(function(b){
+      b.addEventListener("click", function(){
+        if(answered) return;
+        answered = true;
+        var pick = b.getAttribute("data-opt");
+        var correct = pick === q.L;
+        body.querySelectorAll("[data-opt]").forEach(function(x){
+          x.disabled = true;
+          if(x.getAttribute("data-opt") === q.L) x.classList.add("right");
+          else if(x === b) x.classList.add("wrongpick");
+        });
+        recordAnswer(correct);
+        if(correct){
+          praise(body, "答對了！你好棒！");
+          if(window.playWin) playWin();
+          if(window.burstOver) burstOver(body.querySelector(".card") || body, 16);
+          setTimeout(function(){
+            if(sess && sess.type === "quiz" && sess._cardToken === token) quizAdvance();
+          }, 1300);
+        } else {
+          praise(body, "差一點點，正確答案是「" + glyph(mode, q.L) + "」，聽一次它的發音。");
+          if(window.playGentle) playGentle();
+          speakLetter(item);
+          showNext();
+        }
+      });
+    });
+    setTimeout(function(){
+      if(sess && sess.type === "quiz" && sess._cardToken === token) speakName(item);
+    }, 350);
+  } else {
+    /* 看字母唸出來 */
+    var attempts = 0;
+    body.innerHTML =
+      '<div class="card">' +
+        '<div class="quiz-q">唸出這個字母</div>' +
+        '<div class="letter-stage">' +
+          '<div class="letter-blob" style="background:' + colorOf(LETTERS.indexOf(item)).bg + '"></div>' +
+          '<div class="big-letter abc-font" style="color:' + colorOf(LETTERS.indexOf(item)).fg + '">' +
+            glyph(mode, q.L) + "</div>" +
+        "</div>" +
+        '<div class="praise" data-praise></div>' +
+        '<div class="card-btns" style="grid-template-columns:1fr;">' +
+          '<button class="btn mic" data-act="mic">' + (SR_OK ? "🎤 我唸唸看" : "🎤 跟著唸唸看") + "</button>" +
+        "</div>" +
+        '<div class="self-btns" data-self>' +
+          '<button class="btn" data-act="self-pass">我唸對了</button>' +
+          '<button class="btn ghost" data-act="self-fail">還不熟</button>' +
+        "</div>" +
+        '<button class="skip-link" data-act="skip">跳過這題</button>' +
+      "</div>";
+    show("session");
+    var micBtn = body.querySelector('[data-act="mic"]');
+    function finishSpeak(correct, msg){
+      if(answered) return;
+      answered = true;
+      recordAnswer(correct);
+      praise(body, msg);
+      micBtn.disabled = true;
+      var skip = body.querySelector('[data-act="skip"]');
+      if(skip) skip.style.display = "none";
+      var self = body.querySelector("[data-self]");
+      if(self) self.classList.remove("on");
+      if(correct){
+        if(window.playWin) playWin();
+        if(window.burstOver) burstOver(body.querySelector(".card") || body, 16);
+        setTimeout(function(){
+          if(sess && sess.type === "quiz" && sess._cardToken === token) quizAdvance();
+        }, 1300);
+      } else {
+        if(window.playGentle) playGentle();
+        speakLetter(item);
+        showNext();
+      }
+    }
+    micBtn.addEventListener("click", function(){
+      if(answered) return;
+      if(!SR_OK){
+        speak(item.L + ". " + item.L + " is for " + item.word + ".", 0.6);
+        praise(body, "仔細聽，跟著唸出這個字母，再自己按下面。");
+        showSelf(body);
+        return;
+      }
+      micBtn.classList.add("listening"); micBtn.textContent = "🎤 聽你唸…";
+      listenForLetter(q.L, function(r){
+        micBtn.classList.remove("listening"); micBtn.textContent = "🎤 我唸唸看";
+        if(answered) return;
+        if(r.verdict === "pass"){
+          finishSpeak(true, "唸對了！你好棒！");
+        } else if(r.verdict === "wrong"){
+          finishSpeak(false, "差一點點，這個字母唸「" + q.L + "」，聽一次它的發音。");
+        } else {
+          attempts++;
+          if(r.err === "not-allowed" || r.err === "service-not-allowed" || r.err === "audio-capture"){
+            praise(body, "沒關係，麥克風現在聽不到聲音。先聽一次發音，跟著唸，再自己按下面。");
+            speakLetter(item);
+            showSelf(body);
+          } else if(attempts >= 2){
+            praise(body, "沒有聽清楚，沒關係。跟著唸一次，再自己按下面。");
+            speakLetter(item);
+            showSelf(body);
+          } else {
+            praise(body, "沒有聽清楚，再大聲一點唸一次！");
+          }
+        }
+      });
+    });
+    body.querySelector('[data-act="self-pass"]').addEventListener("click", function(){
+      finishSpeak(true, "唸對了！你好棒！");
+    });
+    body.querySelector('[data-act="self-fail"]').addEventListener("click", function(){
+      finishSpeak(false, "沒關係，這個字母唸「" + q.L + "」，聽一次它的發音。");
+    });
+    body.querySelector('[data-act="skip"]').addEventListener("click", function(){
+      finishSpeak(false, "這個字母唸「" + q.L + "」，聽一次它的發音，下次就會了。");
+    });
+  }
+}
+function finishQuiz(){
+  var mode = sess.mode;
+  var lg = dayLog();
+  if(!lg[mode]) lg[mode] = {};
+  lg[mode].learned = true;
+  lg[mode].quiz = { score:sess.score, total:sess.qs.length, wrong:sess.wrong.slice() };
+  save();
+  var score = sess.score;
+  $("result-title").textContent =
+    score === 10 ? "全部答對，太厲害了！" :
+    score >= 7 ? "今天練完了，你好棒！" : "今天練完了，繼續加油！";
+  $("result-sub").textContent = modeName(mode) + "小考答對 " + score + " / 10 題";
+  renderResultRows();
+  $("result-report").textContent = buildReportText();
+  sess = null;
+  show("result");
+  if(window.playWin) playWin();
+  if(window.burstOver) burstOver($("view-result").querySelector(".card"), 26);
+}
+function modeSummaryLine(mode){
+  var c = counts(mode);
+  var today = dayLog()[mode];
+  var parts = ["已學會 " + c.mastered + "/26"];
+  parts.push(today && today.learned ? "今天練完了" : "今天還沒練");
+  if(today && today.quiz) parts.push("小考答對 " + today.quiz.score + "/" + today.quiz.total);
+  return parts.join("，");
+}
+function renderResultRows(){
+  var html = "";
+  ["upper","lower"].forEach(function(mode){
+    var learning = lettersWith(mode, "learning");
+    html += '<div class="result-row">' + modeName(mode) + "：" + modeSummaryLine(mode) +
+      "<small>" + (learning.length
+        ? "還在學：" + learning.join("、")
+        : "沒有還在學的字母") + "</small></div>";
+  });
+  $("result-rows").innerHTML = html;
+}
+
+/* ================= 報告與分享 ================= */
+function buildReportText(){
+  var lines = [];
+  lines.push("【英文字母練習報告】" + todayStr());
+  ["upper","lower"].forEach(function(mode){
+    lines.push(modeName(mode) + "：" + modeSummaryLine(mode));
+  });
+  var up = lettersWith("upper", "learning");
+  var lo = lettersWith("lower", "learning");
+  if(up.length || lo.length){
+    var seg = [];
+    if(up.length) seg.push("大寫 " + up.join("、"));
+    if(lo.length) seg.push("小寫 " + lo.join("、"));
+    lines.push("還在學的字母：" + seg.join("；"));
+  } else {
+    lines.push("還在學的字母：沒有");
+  }
+  return lines.join("\n");
+}
+function shareSummary(){
+  var text = buildReportText();
+  if(navigator.share){
+    navigator.share({ title:"英文字母練習報告", text:text }).catch(function(){});
+    return;
+  }
+  function copied(){ toast("已經複製好了！去 LINE 把它貼給爸爸。"); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(copied, function(){ toast("複製失敗，請把報告拍下來傳給爸爸。"); });
+  } else {
+    toast("這支手機不能自動複製，請把報告拍下來傳給爸爸。");
+  }
+}
+
+/* ================= settings / init ================= */
+var resetArmed = false, resetTimer = null;
+function onReset(){
+  var b = $("btn-reset");
+  if(!resetArmed){
+    resetArmed = true;
+    b.classList.add("armed");
+    b.textContent = "再按一次，確定清除全部進度";
+    resetTimer = setTimeout(function(){
+      resetArmed = false;
+      b.classList.remove("armed");
+      b.textContent = "清除全部進度";
+    }, 4000);
+    return;
+  }
+  clearTimeout(resetTimer);
+  resetArmed = false;
+  b.classList.remove("armed");
+  b.textContent = "清除全部進度";
+  state = freshState();
+  save();
+  toast("進度清好了，從頭開始練！");
+  goHome();
+}
+function init(){
+  document.querySelectorAll(".app-ver").forEach(function(el){
+    el.textContent = window.APP_VERSION;
+  });
+  $("update-line").textContent = "現在是第 " + window.APP_VERSION + " 版。";
+  $("btn-settings").addEventListener("click", function(){ show("settings"); });
+  $("btn-settings-back").addEventListener("click", goHome);
+  $("btn-back").addEventListener("click", goHome);
+  $("btn-share-home").addEventListener("click", shareSummary);
+  $("btn-share-result").addEventListener("click", shareSummary);
+  $("btn-result-home").addEventListener("click", goHome);
+  $("btn-reset").addEventListener("click", onReset);
+  $("btn-check-update").addEventListener("click", function(){
+    if(!window.checkForUpdate){ toast("現在沒辦法檢查更新。"); return; }
+    toast("檢查中…");
+    window.checkForUpdate(true, function(r){
+      if(r === "current") toast("已經是最新版了。");
+      else if(r === "error") toast("連不上，稍後再試。");
+    });
+  });
+  renderHome();
+  show("home");
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+<script>
+/* ================= 開心的聲音和星星（取自認詞／打字練習） =================
+   沒有音檔，全部用 WebAudio 現場合成：一般點擊短促一聲、答對播
+   開心的小旋律加星星雨、答錯只給溫柔的兩聲提示，不用刺耳的錯音。 */
+(function(){
+  "use strict";
+  var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var actx = null;
+  function ac(){
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if(!AC) return null;
+    if(!actx){ try{ actx = new AC(); }catch(e){ return null; } }
+    if(actx.state === "suspended"){ actx.resume(); }
+    return actx;
+  }
+  function tone(freq, delay, dur, type, vol, slideTo){
+    var c = ac(); if(!c) return;
+    try{
+      var t0 = c.currentTime + delay;
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t0);
+      if(slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t0); o.stop(t0 + dur + 0.05);
+    }catch(e){}
+  }
+  function playPop(){
+    tone(640, 0, 0.07, "triangle", 0.17, 980);
+    tone(1280, 0, 0.05, "sine", 0.06);
+  }
+  function playWin(){
+    [523.25, 659.25, 783.99, 1046.5].forEach(function(f, i){ tone(f, i * 0.09, 0.22, "triangle", 0.15); });
+    tone(1318.5, 0.38, 0.32, "sine", 0.09);
+  }
+  function playGentle(){
+    tone(392, 0, 0.16, "sine", 0.07);
+    tone(523.25, 0.15, 0.26, "sine", 0.07);
+  }
+  window.playPop = playPop;
+  window.playWin = playWin;
+  window.playGentle = playGentle;
+  document.addEventListener("pointerdown", function(){ ac(); }, { once:true });
+  document.addEventListener("click", function(e){
+    var b = e.target && e.target.closest ? e.target.closest("button") : null;
+    if(!b || b.disabled) return;
+    playPop();
+    if(!reduceMotion){
+      b.classList.remove("tap-pop");
+      void b.offsetWidth;
+      b.classList.add("tap-pop");
+    }
+  }, true);
+  var COLORS = ["#ffc531", "#ff6b4a", "#22b573", "#2d9cdb", "#ff6b9d", "#ff9f1c"];
+  function starBurst(cx, cy, n){
+    if(reduceMotion) return;
+    var layer = document.createElement("div");
+    layer.className = "star-burst";
+    layer.setAttribute("aria-hidden", "true");
+    for(var i = 0; i < n; i++){
+      var s = document.createElement("span");
+      s.textContent = "★";
+      var ang = (Math.PI * 2 * i) / n + Math.random() * 0.6;
+      var dist = 70 + Math.random() * 100;
+      s.style.left = cx + "px";
+      s.style.top = cy + "px";
+      s.style.color = COLORS[i % COLORS.length];
+      s.style.fontSize = (18 + Math.random() * 22) + "px";
+      s.style.setProperty("--dx", Math.cos(ang) * dist + "px");
+      s.style.setProperty("--dy", (Math.sin(ang) * dist - 34) + "px");
+      s.style.setProperty("--rot", (Math.random() * 280 - 140) + "deg");
+      layer.appendChild(s);
+    }
+    document.body.appendChild(layer);
+    setTimeout(function(){ if(layer.parentNode) layer.parentNode.removeChild(layer); }, 1000);
+  }
+  function burstOver(el, n){
+    if(!el || !el.getBoundingClientRect) return;
+    var r = el.getBoundingClientRect();
+    starBurst(r.left + r.width / 2, r.top + Math.min(r.height / 2, 130), n);
+  }
+  window.burstOver = burstOver;
+})();
+</script>
+</body>
+</html>

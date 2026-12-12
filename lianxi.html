@@ -47,6 +47,7 @@
     font-size:36px;font-weight:900;color:#fff;box-shadow:var(--shadow);}
   .badge.green{background:linear-gradient(135deg,#2fd08a,#1f9d63);}
   .badge.orange{background:linear-gradient(135deg,#ff8a3d,#ff6b4a);}
+  .badge.blue{background:linear-gradient(135deg,#56ccf2,#2d9cdb);}
   .tool-top .t{font-size:26px;font-weight:900;line-height:1.25;}
   .tool-top .d{font-size:17px;color:var(--ink2);font-weight:700;margin-top:2px;}
   .tool-prog{margin-top:16px;border-top:2px solid var(--line);padding-top:14px;}
@@ -66,7 +67,7 @@
 <div class="wrap">
   <div class="head">
     <h1>今天要先練哪一個？</h1>
-    <p>兩個都練完就很棒了！</p>
+    <p>三個都練完就很棒了！</p>
   </div>
 
   <a class="tool-card" href="renzi.html">
@@ -101,7 +102,22 @@
     </div>
   </a>
 
-  <div class="foot-note">兩個練習的進度都存在這支手機上</div>
+  <a class="tool-card" href="abc.html">
+    <div class="tool-top">
+      <div class="badge blue">A</div>
+      <div>
+        <div class="t">英文字母練習</div>
+        <div class="d">認字母、聽發音、唸出來</div>
+      </div>
+    </div>
+    <div class="tool-prog" id="prog-abc" style="display:none">
+      <div class="prog-line"><span id="abc-mastered"></span> <small id="abc-detail"></small></div>
+      <div class="bar"><i id="abc-bar"></i></div>
+      <span class="today-pill todo" id="abc-today"></span>
+    </div>
+  </a>
+
+  <div class="foot-note">三個練習的進度都存在這支手機上</div>
 </div>
 
 <script>
@@ -194,9 +210,56 @@
         (p.status === "partial" ? "今天練了一點" : "今天還沒練");
     }
   }
+  function abcProgress(){
+    var s = null;
+    try{
+      var raw = localStorage.getItem("abcV1");
+      if(!raw) return null;
+      s = JSON.parse(raw);
+    }catch(e){ return null; }
+    if(!s || typeof s !== "object" || !s.upper || !s.lower) return null;
+    function masteredIn(mode){
+      var n = 0, k;
+      for(k in s[mode]){
+        if(Object.prototype.hasOwnProperty.call(s[mode], k) && s[mode][k] === "mastered") n++;
+      }
+      return n;
+    }
+    var up = masteredIn("upper"), lo = masteredIn("lower");
+    var day = (s.days && typeof s.days === "object") ? s.days[todayStr()] : null;
+    var status = "none";
+    if(day){
+      var upDone = !!(day.upper && day.upper.quiz);
+      var loDone = !!(day.lower && day.lower.quiz);
+      var any = !!((day.upper && day.upper.learned) || (day.lower && day.lower.learned));
+      status = (upDone && loDone) ? "done" : (any ? "partial" : "none");
+    }
+    return {upper:up, lower:lo, mastered:up+lo, status:status};
+  }
+  function renderAbc(){
+    var box = el("prog-abc");
+    if(!box) return;
+    var p = null;
+    try{ p = abcProgress(); }catch(e){}
+    if(!p){ box.style.display = "none"; return; }
+    box.style.display = "block";
+    var m = el("abc-mastered");
+    if(m) m.textContent = "已學會 " + p.mastered + " / 52 個";
+    var d = el("abc-detail");
+    if(d) d.textContent = "大寫 " + p.upper + "/26 · 小寫 " + p.lower + "/26";
+    var bar = el("abc-bar");
+    if(bar) bar.style.width = Math.round(p.mastered / 52 * 100) + "%";
+    var pill = el("abc-today");
+    if(pill){
+      pill.className = "today-pill " + (p.status === "done" ? "done" : (p.status === "partial" ? "partial" : "todo"));
+      pill.textContent = p.status === "done" ? "今天練完了 ✓" :
+        (p.status === "partial" ? "今天練了一點" : "今天還沒練");
+    }
+  }
   function render(){
     try{ renderCard("renzi", "已學會", renziProgress(readState("renziWordV1"))); }catch(e){}
     try{ renderCard("dazi", "已會打", daziProgress(readState("daziV1"))); }catch(e){}
+    try{ renderAbc(); }catch(e){}
   }
   if(typeof document !== "undefined" && document.getElementById){ render(); }
 
