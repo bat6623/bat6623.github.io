@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="app-version" content="27" />
+<meta name="app-version" content="28" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -15,7 +15,7 @@
    都用 cache:"no-store" 抓一次伺服器上的最新版 HTML 來比版號；
    伺服器版號比較新，就帶著 ?_v=新版號 重新載入（網址不同，快取用不上），
    手機就不會再停在舊的快取版。抓不到或比不出來就安靜跳過，不打擾練習。 */
-window.APP_VERSION = 27;
+window.APP_VERSION = 28;
 (function(){
   var lastCheck = 0;
   function currentBust(){
@@ -621,7 +621,7 @@ window.APP_VERSION = 27;
         <button class="icon-btn" id="btn-goto-settings">設定</button>
       </div>
     </div>
-    <div class="version-line"><span class="version-pill">第 <span class="app-ver">27</span> 版</span></div>
+    <div class="version-line"><span class="version-pill">第 <span class="app-ver">28</span> 版</span></div>
 
     <div class="hs-banner" id="hs-banner">
       <b>想把練習放上主畫面？</b>
@@ -721,7 +721,7 @@ window.APP_VERSION = 27;
     </div>
     <div class="set-card">
       <h2>版本</h2>
-      <p>現在是第 <span class="app-ver">21</span> 版。有新版的時候，從主畫面打開會自動更新到最新版，不會停在舊的。</p>
+      <p>現在是第 <span class="app-ver">28</span> 版。有新版的時候，從主畫面打開會自動更新到最新版，不會停在舊的。</p>
       <button class="btn small ghost" id="btn-check-update" style="width:100%;">檢查有沒有新版</button>
     </div>
     <div class="set-card">
@@ -793,8 +793,50 @@ var NEXT_DAYS = {0:2, 1:4, 2:7, 3:14}; /* pass at stage s -> due in N days; pass
 var KEY = "renziWordV1";
 var state = loadState();
 function loadState(){
-  try{ var s = JSON.parse(localStorage.getItem(KEY)); if(s && s.words && s.settings) return s; }catch(e){}
-  return { settings:{dailyNew:20}, words:{}, day:{date:"", newCount:0, extraQuota:0}, log:{} };
+  var def = { settings:{dailyNew:20}, words:{}, day:{date:"", newCount:0, extraQuota:0}, log:{} };
+  var s = null;
+  try{ s = JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+  if(!s || typeof s !== "object" || Array.isArray(s)) return def;
+  /* 第 28 版：舊版或壞掉的儲存資料先整理成安全形狀再用，缺欄位補預設、
+     型別不對的丟掉或夾回範圍，免得一打開就當掉、進度全看不到。
+     正常資料原樣保留（只夾 dailyNew 到 1–30、stage 到 0–4）。 */
+  function isObj(x){ return !!x && typeof x === "object" && !Array.isArray(x); }
+  function intIn(x, lo, hi, dflt){
+    x = Math.floor(Number(x));
+    return isFinite(x) ? Math.max(lo, Math.min(hi, x)) : dflt;
+  }
+  function strArr(x){ return Array.isArray(x) ? x.filter(function(v){ return typeof v === "string"; }) : []; }
+  function quizObj(x){
+    if(!isObj(x)) return null;
+    return { score:intIn(x.score, 0, 999, 0), total:intIn(x.total, 0, 999, 0), wrong:strArr(x.wrong) };
+  }
+  if(!isObj(s.settings)) s.settings = {};
+  s.settings.dailyNew = intIn(s.settings.dailyNew, 1, 30, 20);
+  if(!isObj(s.words)) s.words = {};
+  Object.keys(s.words).forEach(function(w){
+    var e = s.words[w];
+    if(!isObj(e) || ["learning","mastered","known"].indexOf(e.st) < 0){ delete s.words[w]; return; }
+    e.stage = intIn(e.stage, 0, 4, 0);
+    e.due = (typeof e.due === "string" && /^\d{4}-\d{2}-\d{2}$/.test(e.due)) ? e.due : null;
+    e.intro = typeof e.intro === "string" ? e.intro : "";
+  });
+  if(!isObj(s.day)) s.day = {};
+  s.day.date = typeof s.day.date === "string" ? s.day.date : "";
+  s.day.newCount = intIn(s.day.newCount, 0, 9999, 0);
+  s.day.extraQuota = intIn(s.day.extraQuota, 0, 9999, 0);
+  if(!isObj(s.log)) s.log = {};
+  Object.keys(s.log).forEach(function(d){
+    var lg = s.log[d];
+    if(!isObj(lg)){ delete s.log[d]; return; }
+    lg.nw = strArr(lg.nw); lg.ms = strArr(lg.ms);
+    if(!isObj(lg.rv)) lg.rv = {};
+    Object.keys(lg.rv).forEach(function(w){ lg.rv[w] = !!lg.rv[w]; });
+    lg.quiz = quizObj(lg.quiz);
+    if(lg.quizRounds !== undefined)
+      lg.quizRounds = Array.isArray(lg.quizRounds) ? lg.quizRounds.map(quizObj).filter(Boolean) : [];
+    if(lg.quizzedNw !== undefined) lg.quizzedNw = intIn(lg.quizzedNw, 0, 9999, 0);
+  });
+  return s;
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
 /* 第 25 版起一關預設改成 20 個：手機上還存著舊預設 15 的，第一次打開新版
@@ -885,12 +927,68 @@ function speakWord(item){
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 var SR_OK = !!SR;
 function cleanText(t){ return (t||"").replace(/[\s，。、！？·,.!?]/g,""); }
+/* 第 28 版修復：唸對的判定只跟「今天的詞池」比對（第 23 版做好的規則，
+   第 25 版改版時不小心被拿掉、退回只認完全相同，唸對被聽成近音字就判錯）。
+   規則（學習卡、複習、小考共用）：
+   1) 等於目標詞 → 對
+   2) 剛好是詞池裡「別的詞」→ 這個候選不算（唸成別的詞了）
+   3) 辨識文字包含目標詞（唸了整詞、旁邊多字）→ 對；
+      目標詞包含辨識文字且只差 1 字（被切斷）→ 對
+   4) 都不符合時比編輯距離：最接近的是目標詞、沒有並列第一、而且
+      只差 1 個字 → 對（近音救回）；不然算錯。
+   詞池＝今天的新詞＋今天複習過的詞＋今天學會的詞＋今天排到的複習詞
+   ＋這一輪（學習／複習／小考）的題目。 */
+function todayPoolWords(){
+  var set = {}, out = [];
+  function add(w){ if(w && BY[w] && !set[w]){ set[w] = 1; out.push(w); } }
+  var lg = logToday();
+  lg.nw.forEach(add);
+  Object.keys(lg.rv).forEach(add);
+  lg.ms.forEach(add);
+  dueList().forEach(function(it){ add(it.word); });
+  if(typeof sess !== "undefined" && sess && sess.queue) sess.queue.forEach(function(it){ add(it.word); });
+  return out;
+}
+function editDist(a, b){
+  var m = a.length, n = b.length;
+  var prev = [], cur = [], i, j, tmp;
+  for(j=0;j<=n;j++) prev[j] = j;
+  for(i=1;i<=m;i++){
+    cur[0] = i;
+    for(j=1;j<=n;j++){
+      var cost = a.charAt(i-1) === b.charAt(j-1) ? 0 : 1;
+      cur[j] = Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+cost);
+    }
+    tmp = prev; prev = cur; cur = tmp;
+  }
+  return prev[n];
+}
+function judgeHeard(texts, target){
+  var pool = todayPoolWords();
+  if(pool.indexOf(target) < 0) pool.push(target);
+  for(var k=0;k<texts.length;k++){
+    var t = texts[k];
+    if(!t) continue;
+    if(t === target) return true;                                    /* 規則 1 */
+    if(pool.indexOf(t) >= 0) continue;                               /* 規則 2 */
+    if(t.indexOf(target) >= 0) return true;                          /* 規則 3 */
+    if(t.length >= target.length - 1 && target.indexOf(t) >= 0) return true;
+    var best = null, bestD = Infinity, tie = false;
+    for(var i=0;i<pool.length;i++){
+      var d = editDist(t, pool[i]);
+      if(d < bestD){ bestD = d; best = pool[i]; tie = false; }
+      else if(d === bestD){ tie = true; }
+    }
+    if(best === target && !tie && bestD <= 1) return true;           /* 規則 4 */
+  }
+  return false;
+}
 /* Listen once. cb({pass, heard, text, err}):
    - heard=true means the recognizer actually returned words; pass says whether
      they matched. Everywhere (learn/review cards and the quiz alike) she has to
      read the WHOLE word aloud — that is the answer; there is no single-char
-     version of it anymore. (An answer that contains the whole word passes,
-     extra words around it are fine.)
+     version of it anymore. (Pass/fail is decided by judgeHeard above: the
+     heard text is matched against today's word pool only.)
    - heard=false means nothing usable came back (no speech, mic blocked, error);
      callers treat that as "didn't hear you, try again", never as a wrong answer. */
 function listenForWord(item, cb, onStart, opts){
@@ -906,9 +1004,7 @@ function listenForWord(item, cb, onStart, opts){
     for(var i=0;i<ev.results.length;i++)
       for(var j=0;j<ev.results[i].length;j++) texts.push(cleanText(ev.results[i][j].transcript));
     var joined = texts.join(" ");
-    var pass = texts.some(function(t){
-      return t.indexOf(item.word) >= 0;
-    });
+    var pass = judgeHeard(texts, item.word);
     finish({pass:pass, heard:true, text:joined, err:""});
   };
   rec.onerror = function(ev){ finish({pass:false, heard:false, text:"", err:(ev && ev.error) || "error"}); };
@@ -1047,9 +1143,18 @@ function renderHome(){
   if(advRow){
     var showAdv = nr === 0 && due === 0 && c.unseen > 0;
     advRow.style.display = showAdv ? "" : "none";
-    if(showAdv) document.getElementById("advance-sub").textContent = "提前學下一批 " + Math.min(state.settings.dailyNew, c.unseen) + " 個新詞（本來是明天學的）";
+    if(showAdv){
+      /* 預覽下一批的前 4 個詞，先看一眼明天要學什麼 */
+      var preview = [];
+      for(var pi=0; pi<ITEMS.length && preview.length<4; pi++)
+        if(!state.words[ITEMS[pi].word]) preview.push(ITEMS[pi].word);
+      document.getElementById("advance-sub").textContent =
+        "提前學下一批 " + Math.min(state.settings.dailyNew, c.unseen) + " 個新詞（本來是明天學的）" +
+        (preview.length ? "，先看：" + preview.join("、") + (c.unseen > preview.length ? "…" : "") : "");
+    }
   }
-  document.getElementById("today-done").style.display = (nr===0 && due===0 && (c.learning+c.mastered+c.known)>0) ? "block" : "none";
+  /* 小考還沒考完不算「今天都完成了」（第 28 版修：之前學完新詞就顯示完成） */
+  document.getElementById("today-done").style.display = (nr===0 && due===0 && q.done) ? "block" : "none";
   paintShareGate(document.getElementById("btn-share-home"));
   show("home");
 }
@@ -1058,7 +1163,11 @@ function renderHome(){
 /* 標記為「已學會」：不再排複習，並記進今天新學會的清單（報告會列出來）。
    本來就會的詞維持原分類；已經是已學會的詞不重複記進今天的清單。 */
 function markMastered(w){
-  var s = state.words[w]; if(!s || s.st === "known") return;
+  var s = state.words[w];
+  if(s && s.st === "known") return;
+  if(!s){ /* 詞表裡被「重新練習」刪掉、但還在今天清單裡的詞，考對了照樣算學會 */
+    s = state.words[w] = {st:"learning", stage:0, due:null, intro:todayStr()};
+  }
   if(s.st !== "mastered"){
     s.st = "mastered";
     var lg = logToday();
@@ -1078,8 +1187,10 @@ function schedulePass(w){
   save();
 }
 function scheduleFail(w){
-  var s = state.words[w]; if(!s) return;
+  var s = state.words[w];
+  if(!s) s = state.words[w] = {st:"learning", stage:0, due:null, intro:todayStr()};
   if(s.st === "mastered"){ s.st = "learning"; s.stage = 3; }
+  else if(s.st === "known"){ s.st = "learning"; s.stage = 0; } /* 本來就會但考錯了，明天重新練 */
   s.due = addDays(todayStr(), 1);
   save();
 }
@@ -1136,7 +1247,11 @@ function showSelf(root){
 function cardMic(root, btn, item, onPass, onFail){
   if(SR_OK){
     btn.classList.add("listening"); btn.textContent = "🎤 聽你唸…";
+    var praiseEl = root.querySelector("[data-praise]");
     listenForWord(item, function(r){
+      /* 結果回來時已經換下一張卡（等 5 秒按了下一個）：舊結果直接丟掉，
+         不然會在新卡上跳出上一張的稱讚／提醒 */
+      if(root.querySelector("[data-praise]") !== praiseEl) return;
       btn.classList.remove("listening"); btn.textContent = "🎤 我唸唸看";
       if(r.pass){ praise(root, "唸對了！你好棒！"); if(onPass) onPass(); }
       else if(r.heard){
@@ -1163,6 +1278,7 @@ function cardMic(root, btn, item, onPass, onFail){
   }
 }
 function startLearn(){
+  if(sess) return; /* 連點兩下不要重開一輪 */
   /* 今天的新詞學完後再點進來：進複習模式，重看今天的新詞清單。
      不重新登記詞、不加 newCount、不動複習排程，進度完全不變。 */
   if(newRemaining() === 0){
@@ -1259,6 +1375,7 @@ function renderLearnCard(){
    可以再考一次，考新學的那一批；還沒考的話，加學的詞會接在今天的
    新詞清單後面，之後的小考照原本邏輯從還沒考過的新詞出題。 */
 function startAdvanceLearn(){
+  if(sess) return; /* 連點兩下不要一次加兩批額度 */
   if(counts().unseen === 0){ toast("全部的詞都學完了，你好厲害！"); return; }
   ensureDay();
   state.day.extraQuota = (state.day.extraQuota || 0) + state.settings.dailyNew;
@@ -1272,6 +1389,7 @@ function startAdvanceLearn(){
   startLearn();
 }
 function startReview(){
+  if(sess) return;
   var q = dueList();
   if(!q.length){ toast("今天沒有要複習的詞"); return; }
   for(var i=q.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var tmp=q[i]; q[i]=q[j]; q[j]=tmp; }
@@ -1311,6 +1429,7 @@ function renderReviewCard(){
     });
     body.querySelector("[data-next]").addEventListener("click", function(){
       if(readAnswered) return; readAnswered = true;
+      logToday().rv[item.word] = false; /* 跳過也要記進報告，不然報告會漏掉這個詞 */
       scheduleFail(item.word); nextInSession();
     });
   } else {
@@ -1374,7 +1493,7 @@ function finishSession(){
     "<p>你今天好認真，做得很好。</p></div>"+
     '<div class="sess-foot">'+
     /* 複習模式練完不再跳小考：當天小考只考一次，要考從首頁進 */
-    (was!=="replay" && q.eligible && !q.done ? '<button class="btn" id="btn-to-quiz" style="min-height:64px;font-size:22px;">來小考（10 題）</button>' : "")+
+    (was!=="replay" && q.eligible && !q.done ? '<button class="btn" id="btn-to-quiz" style="min-height:64px;font-size:22px;">來小考（'+Math.min(10, quizPool().length)+' 題）</button>' : "")+
     (showAdv ? '<button class="btn" id="btn-advance-after-session">再學下一批新詞</button>' : "")+
     '<button class="btn" id="btn-to-home">回首頁</button>'+
     '<button class="btn warm share-big" id="btn-share-done" style="margin-top:0;">三個都練完才能傳給爸爸</button></div>';
@@ -1402,12 +1521,22 @@ function quizState(){
 }
 function quizPool(){
   var lg = logToday(), seen = {}, pool = [];
-  function add(w){ if(BY[w] && !seen[w]){ seen[w]=1; pool.push(BY[w]); } }
-  /* 只從還沒考過的新詞開始出題：提前學的第二批小考不會重複第一批 */
-  lg.nw.slice(lg.quizzedNw || 0).forEach(add);
-  Object.keys(lg.rv).forEach(add);
-  lg.ms.forEach(add);
-  if(sess && sess.type === "quiz") {}
+  function shuffled(arr){
+    arr = arr.slice();
+    for(var i=arr.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=arr[i]; arr[i]=arr[j]; arr[j]=t; }
+    return arr;
+  }
+  function addTier(words){
+    shuffled(words).forEach(function(w){
+      if(pool.length < 10 && BY[w] && !seen[w]){ seen[w]=1; pool.push(BY[w]); }
+    });
+  }
+  /* 出題順序：還沒考過的新詞優先（提前學的第二批小考不會重複第一批），
+     不夠 10 題再用今天複習／學會的詞補，還不夠用最近學過的詞補。
+     每一層裡面隨機挑（第 28 版修：之前固定考新詞清單的前 10 個，
+     第 11–20 個永遠考不到）。 */
+  addTier(lg.nw.slice(lg.quizzedNw || 0));
+  if(pool.length < 10) addTier(Object.keys(lg.rv).concat(lg.ms));
   if(pool.length < 10){
     var rest = ITEMS.filter(function(it){
       var s = state.words[it.word];
@@ -1417,11 +1546,13 @@ function quizPool(){
       if((sb.intro||"") !== (sa.intro||"")) return (sb.intro||"") < (sa.intro||"") ? -1 : 1;
       return 0;
     });
-    rest.forEach(function(it){ if(pool.length < 10) add(it.word); });
+    /* 最近學的先補，但同一批裡隨機挑，不要每次都同一組 */
+    addTier(rest.slice(0, Math.max(10, (10 - pool.length) * 2)).map(function(it){ return it.word; }));
   }
-  return pool.slice(0, 10);
+  return pool;
 }
 function startQuiz(){
+  if(sess) return;
   var pool = quizPool();
   if(!pool.length){ toast("還沒有學過的詞，先去學新詞吧"); return; }
   for(var i=pool.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var tmp=pool[i]; pool[i]=pool[j]; pool[j]=tmp; }
@@ -1454,9 +1585,11 @@ function renderQuizCard(){
 function quizAnswer(item, btn){
   if(sess.busy) return; sess.busy = true;
   var body = document.getElementById("sess-body");
+  var praiseEl = body.querySelector("[data-praise]");
   if(SR_OK){
     btn.classList.add("listening"); btn.textContent = "🎤 聽你唸…大聲唸出這個詞語";
     listenForWord(item, function(r){
+      if(body.querySelector("[data-praise]") !== praiseEl) return; /* 已離開這題，舊結果丟掉 */
       btn.classList.remove("listening");
       if(r.pass){ quizResolve(item, true); }
       else if(r.heard){ quizResolve(item, false); }
@@ -1471,6 +1604,7 @@ function quizAnswer(item, btn){
     /* no recognition: she must actually make a sound; then hear the answer and self-mark */
     btn.classList.add("listening"); btn.textContent = "🎤 聽你唸…大聲唸出來";
     detectVoice(6000, function(heard){
+      if(body.querySelector("[data-praise]") !== praiseEl) return; /* 已離開這題，舊結果丟掉 */
       btn.classList.remove("listening"); btn.textContent = "🎤 按這裡開始唸";
       if(!heard){
         praise(body, "沒有聽到聲音，這題先記下來，明天再複習。正確唸法聽一次：");
@@ -1595,19 +1729,25 @@ function readRawState(key){
     return (s && typeof s === "object") ? s : null;
   }catch(e){ return null; }
 }
+function validQuiz(q){
+  return !!q && typeof q === "object" && !Array.isArray(q) &&
+    typeof q.score === "number" && typeof q.total === "number" &&
+    q.total > 0 && q.score >= 0 && q.score <= q.total;
+}
 function allPracticeStatus(){
   var t = todayStr();
   function quizDone(key){
     var s = readRawState(key);
     var lg = s && s.log && typeof s.log === "object" ? s.log[t] : null;
-    return !!(lg && lg.quiz);
+    return !!(lg && validQuiz(lg.quiz));
   }
   var abc = readRawState("abcV1");
   var day = abc && abc.days && typeof abc.days === "object" ? abc.days[t] : null;
   var done = {
     "認詞練習": quizDone("renziWordV1"),
     "打字練習": quizDone("daziV1"),
-    "英文字母練習": !!(day && day.upper && day.upper.quiz && day.lower && day.lower.quiz)
+    "英文字母練習": !!(day && day.upper && validQuiz(day.upper.quiz) &&
+      day.lower && validQuiz(day.lower.quiz))
   };
   var missing = Object.keys(done).filter(function(n){ return !done[n]; });
   return { done:done, missing:missing, all:missing.length === 0 };
@@ -1722,8 +1862,8 @@ function init(){
   });
   setupHomeScreen();
   document.getElementById("btn-goto-list").addEventListener("click", function(){ renderList(); show("list"); });
-  document.getElementById("btn-goto-settings").addEventListener("click", function(){ show("settings"); });
-  document.querySelectorAll("[data-back]").forEach(function(b){ b.addEventListener("click", renderHome); });
+  document.getElementById("btn-goto-settings").addEventListener("click", function(){ disarmReset(); show("settings"); });
+  document.querySelectorAll("[data-back]").forEach(function(b){ b.addEventListener("click", function(){ disarmReset(); renderHome(); }); });
   document.getElementById("btn-sess-back").addEventListener("click", function(){ sess = null; renderHome(); });
   document.getElementById("btn-start-learn").addEventListener("click", startLearn);
   document.getElementById("btn-start-review").addEventListener("click", startReview);
@@ -1748,6 +1888,10 @@ function init(){
     ? "這支手機可以聽你唸：按「我唸唸看」會先「叮—叮」兩聲表示開始聽，唸完會再輕響一聲；其他按鈕按下去也都有短短的提示音。學新詞的時候，唸對了會立刻跳星星加聲音，「下一個」就會亮起來，要自己按了才往下走；還沒唸對也沒關係，等 5 秒「下一個」也會亮起來，一樣可以按。唸錯會溫柔提醒再試一次。"
     : "這支手機不能聽你唸，會改成「聽發音、跟著唸」：先聽發音，再跟著唸出來。按「我唸唸看」和點其他按鈕時，都會有短短的提示音回饋。";
   var resetArmed = false, resetBtn = document.getElementById("btn-reset");
+  /* 離開設定頁就解除「清除」待確認狀態，免得下次回來按一下就全清掉 */
+  function disarmReset(){
+    if(resetArmed){ resetArmed = false; resetBtn.textContent = "清除全部紀錄"; }
+  }
   resetBtn.addEventListener("click", function(){
     if(!resetArmed){ resetArmed = true; resetBtn.textContent = "真的要清掉嗎？再按一次就會全部清掉"; return; }
     try{ localStorage.removeItem(KEY); }catch(e){}
@@ -1761,13 +1905,15 @@ function init(){
   document.getElementById("modal-char-bg").addEventListener("click", function(e){ if(e.target === this) closeCharModal(); });
   document.getElementById("btn-modal-known").addEventListener("click", function(){
     if(!modalItem) return;
-    state.words[modalItem.word] = {st:"known", stage:0, due:null, intro:todayStr()};
-    save(); closeCharModal(); renderList(); toast("「"+modalItem.word+"」已標記為本來就會");
+    var w = modalItem.word; /* closeCharModal 會把 modalItem 清空，先把詞記下來 */
+    state.words[w] = {st:"known", stage:0, due:null, intro:todayStr()};
+    save(); closeCharModal(); renderList(); toast("「"+w+"」已標記為本來就會");
   });
   document.getElementById("btn-modal-reset").addEventListener("click", function(){
     if(!modalItem) return;
-    delete state.words[modalItem.word];
-    save(); closeCharModal(); renderList(); toast("「"+modalItem.word+"」會重新練習");
+    var w = modalItem.word;
+    delete state.words[w];
+    save(); closeCharModal(); renderList(); toast("「"+w+"」會重新練習");
   });
   renderHome();
 }
