@@ -179,9 +179,14 @@
       return s.log[todayStr()] || null;
     }catch(e){ return null; }
   }
+  function quizOk(q){
+    return !!q && typeof q === "object" && !Array.isArray(q) &&
+      typeof q.score === "number" && typeof q.total === "number" &&
+      q.total > 0 && q.score >= 0 && q.score <= q.total;
+  }
   function todayStatus(log, hasActivity){
-    if(!log) return "none";
-    if(log.quiz) return "done"; /* 小考做完 = 今天練完了（認詞、打字第 4 版皆有） */
+    if(!log || typeof log !== "object") return "none";
+    if(quizOk(log.quiz)) return "done"; /* 小考做完 = 今天練完了（認詞、打字第 4 版皆有） */
     return hasActivity(log) ? "partial" : "none";
   }
   function renziProgress(s){
@@ -190,27 +195,30 @@
     var known = countWords(s.words, function(w){ return w && w.st === "known"; });
     var log = todayLog(s);
     var status = todayStatus(log, function(lg){
-      return (lg.nw && lg.nw.length > 0) ||
-        (lg.rv && Object.keys(lg.rv).length > 0) ||
-        (lg.ms && lg.ms.length > 0);
+      return (Array.isArray(lg.nw) && lg.nw.length > 0) ||
+        (lg.rv && typeof lg.rv === "object" && !Array.isArray(lg.rv) && Object.keys(lg.rv).length > 0) ||
+        (Array.isArray(lg.ms) && lg.ms.length > 0);
     });
     return {mastered:mastered, known:known, status:status};
   }
   function daziProgress(s){
     if(!s) return null;
     /* 打字第 3 版：{stage, due}，已會打 = stage>=4 且沒有到期日；第 4 版起也可能有 st/known，通融著算 */
-    var mastered = countWords(s.words, function(w){
-      if(!w) return false;
+    function isMastered(w){
+      if(!w || typeof w !== "object") return false;
       if(w.st === "mastered") return true;
-      return typeof w.stage === "number" && w.stage >= 4 && !w.due;
-    });
+      return w.st == null && typeof w.stage === "number" && w.stage >= 4 && !w.due;
+    }
+    var mastered = countWords(s.words, isMastered);
     var known = countWords(s.words, function(w){
-      return !!w && (w.st === "known" || w.known === true);
+      return !!w && typeof w === "object" && !isMastered(w) &&
+        (w.st === "known" || w.known === true);
     });
     var log = todayLog(s);
     var status = todayStatus(log, function(lg){
-      return (lg.typed && lg.typed.length > 0) ||
-        (lg.mastered && lg.mastered.length > 0);
+      return (Array.isArray(lg.typed) && lg.typed.length > 0) ||
+        (Array.isArray(lg.mastered) && lg.mastered.length > 0) ||
+        (Array.isArray(lg.nw) && lg.nw.length > 0);
     });
     return {mastered:mastered, known:known, status:status};
   }
@@ -228,7 +236,7 @@
       else { k.style.display = "none"; }
     }
     var bar = el(prefix+"-bar");
-    if(bar) bar.style.width = Math.round((p.mastered + p.known) / TOTAL * 100) + "%";
+    if(bar) bar.style.width = Math.min(100, Math.round((p.mastered + p.known) / TOTAL * 100)) + "%";
     var pill = el(prefix+"-today");
     if(pill){
       pill.className = "today-pill " + (p.status === "done" ? "done" : (p.status === "partial" ? "partial" : "todo"));
@@ -243,21 +251,25 @@
       if(!raw) return null;
       s = JSON.parse(raw);
     }catch(e){ return null; }
-    if(!s || typeof s !== "object" || !s.upper || !s.lower) return null;
+    if(!s || typeof s !== "object" || Array.isArray(s)) return null;
+    function isObj(x){ return !!x && typeof x === "object" && !Array.isArray(x); }
+    if(!isObj(s.upper) && !isObj(s.lower)) return null;
     function masteredIn(mode){
-      var n = 0, k;
-      for(k in s[mode]){
-        if(Object.prototype.hasOwnProperty.call(s[mode], k) && s[mode][k] === "mastered") n++;
-      }
+      if(!isObj(s[mode])) return 0;
+      var n = 0;
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(function(L){
+        if(s[mode][L] === "mastered") n++;
+      });
       return n;
     }
     var up = masteredIn("upper"), lo = masteredIn("lower");
-    var day = (s.days && typeof s.days === "object") ? s.days[todayStr()] : null;
+    var day = isObj(s.days) ? s.days[todayStr()] : null;
     var status = "none";
-    if(day){
-      var upDone = !!(day.upper && day.upper.quiz);
-      var loDone = !!(day.lower && day.lower.quiz);
-      var any = !!((day.upper && day.upper.learned) || (day.lower && day.lower.learned));
+    if(isObj(day)){
+      var upDone = isObj(day.upper) && quizOk(day.upper.quiz);
+      var loDone = isObj(day.lower) && quizOk(day.lower.quiz);
+      var any = !!((isObj(day.upper) && (day.upper.learned || upDone)) ||
+                   (isObj(day.lower) && (day.lower.learned || loDone)));
       status = (upDone && loDone) ? "done" : (any ? "partial" : "none");
     }
     return {upper:up, lower:lo, mastered:up+lo, status:status};
@@ -274,7 +286,7 @@
     var d = el("abc-detail");
     if(d) d.textContent = "大寫 " + p.upper + "/26 · 小寫 " + p.lower + "/26";
     var bar = el("abc-bar");
-    if(bar) bar.style.width = Math.round(p.mastered / 52 * 100) + "%";
+    if(bar) bar.style.width = Math.min(100, Math.round(p.mastered / 52 * 100)) + "%";
     var pill = el("abc-today");
     if(pill){
       pill.className = "today-pill " + (p.status === "done" ? "done" : (p.status === "partial" ? "partial" : "todo"));
@@ -294,19 +306,25 @@ function readRawState(key){
     return (s && typeof s === "object") ? s : null;
   }catch(e){ return null; }
 }
+function validQuiz(q){
+  return !!q && typeof q === "object" && !Array.isArray(q) &&
+    typeof q.score === "number" && typeof q.total === "number" &&
+    q.total > 0 && q.score >= 0 && q.score <= q.total;
+}
 function allPracticeStatus(){
   var t = todayStr();
   function quizDone(key){
     var s = readRawState(key);
     var lg = s && s.log && typeof s.log === "object" ? s.log[t] : null;
-    return !!(lg && lg.quiz);
+    return !!(lg && validQuiz(lg.quiz));
   }
   var abc = readRawState("abcV1");
   var day = abc && abc.days && typeof abc.days === "object" ? abc.days[t] : null;
   var done = {
     "認詞練習": quizDone("renziWordV1"),
     "打字練習": quizDone("daziV1"),
-    "英文字母練習": !!(day && day.upper && day.upper.quiz && day.lower && day.lower.quiz)
+    "英文字母練習": !!(day && day.upper && validQuiz(day.upper.quiz) &&
+      day.lower && validQuiz(day.lower.quiz))
   };
   var missing = Object.keys(done).filter(function(n){ return !done[n]; });
   return { done:done, missing:missing, all:missing.length === 0 };
@@ -356,9 +374,7 @@ function allPracticeStatus(){
     lines.push(ms.length ? ("今天新學會的詞：" + ms.join("、")) : "今天新學會的詞：沒有");
     var quizRounds = arr(lg.quizRounds).slice();
     if(lg.quiz) quizRounds.push(lg.quiz);
-    quizRounds = quizRounds.filter(function(rz){
-      return rz && typeof rz.score === "number" && typeof rz.total === "number";
-    });
+    quizRounds = quizRounds.filter(function(rz){ return quizOk(rz); });
     quizRounds.forEach(function(rz, ri){
       lines.push("");
       lines.push("練完小考" + (quizRounds.length > 1 ? "（第 " + (ri + 1) + " 次）" : "") +
@@ -381,8 +397,9 @@ function allPracticeStatus(){
       });
       var today = obj(day[mode]);
       var parts = ["已學會 " + mastered + "/26"];
-      parts.push(today.learned ? "今天練完了" : "今天還沒練");
-      if(today.quiz && typeof today.quiz.score === "number" && typeof today.quiz.total === "number")
+      parts.push(quizOk(today.quiz) ? "今天練完了" :
+        (today.learned ? "今天學完了，小考還沒做" : "今天還沒練"));
+      if(quizOk(today.quiz))
         parts.push("小考答對 " + today.quiz.score + "/" + today.quiz.total);
       lines.push(pair[1] + "：" + parts.join("，"));
       lines.push("還在學：" + (learning.length ? learning.join("、") : "沒有"));
@@ -413,21 +430,37 @@ function allPracticeStatus(){
     if(toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function(){ t.classList.remove("on"); }, 2600);
   }
+  function copyReport(text){
+    function copied(){ toast("已經複製好了！去 LINE 把它貼給爸爸。"); }
+    function failed(){ toast("複製失敗，請把報告拍下來傳給爸爸。"); }
+    function legacyCopy(){
+      try{
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        if(ta.setSelectionRange) ta.setSelectionRange(0, text.length);
+        var okCopy = document.execCommand && document.execCommand("copy");
+        document.body.removeChild(ta);
+        if(okCopy) copied(); else failed();
+      }catch(e){ failed(); }
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(copied, legacyCopy);
+    } else legacyCopy();
+  }
   function shareCombined(){
     if(!allPracticeStatus().all){ renderShareGate(); return; }
     var text = buildCombinedReport();
     if(navigator.share){
-      navigator.share({title:"我的練習報告", text:text}).catch(function(){});
+      navigator.share({title:"我的練習報告", text:text}).catch(function(err){
+        if(err && err.name === "AbortError") return; /* 使用者自己取消 */
+        copyReport(text);
+      });
       return;
     }
-    function copied(){ toast("已經複製好了！去 LINE 把它貼給爸爸。"); }
-    if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(copied, function(){
-        toast("複製失敗，請把報告拍下來傳給爸爸。");
-      });
-    } else {
-      toast("這支手機不能自動複製，請把報告拍下來傳給爸爸。");
-    }
+    copyReport(text);
   }
   function renderShareGate(){
     var btn = el("btn-share-all"), note = el("share-note");

@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="app-version" content="4" />
+<meta name="app-version" content="5" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -15,7 +15,7 @@
    都用 cache:"no-store" 抓一次伺服器上的最新版 HTML 來比版號；
    伺服器版號比較新，就帶著 ?_v=新版號 重新載入。抓不到或比不出來
    就安靜跳過，不打擾練習。 */
-window.APP_VERSION = 4;
+window.APP_VERSION = 5;
 (function(){
   var lastCheck = 0;
   function currentBust(){
@@ -292,7 +292,7 @@ window.APP_VERSION = 4;
       <h1>認識英文字母 <span class="abc-deco abc-font"><span class="c1">A</span><span class="c2">B</span><span class="c3">C</span><span class="c4">!</span></span></h1>
       <button class="icon-btn" id="btn-settings">設定</button>
     </div>
-    <div class="version-line"><span class="version-pill">第 <span class="app-ver">3</span> 版</span></div>
+    <div class="version-line"><span class="version-pill">第 <span class="app-ver">5</span> 版</span></div>
     <div id="mode-cards"></div>
     <button class="btn warm share-big" id="btn-share-home">三個都練完才能傳給爸爸</button>
     <p class="home-note">每天把 26 個字母唸一遍，大小寫分開練。三個練習都練完，回練習首頁一次傳給爸爸。</p>
@@ -332,7 +332,7 @@ window.APP_VERSION = 4;
     </div>
     <div class="set-card">
       <h2>更新到最新版</h2>
-      <p id="update-line">現在是第 4 版。</p>
+      <p id="update-line">現在是第 5 版。</p>
       <button class="btn ghost" id="btn-check-update" style="width:100%;">檢查更新</button>
     </div>
     <div class="set-card">
@@ -464,12 +464,42 @@ function judgeLetter(target, alternatives){
 var KEY = "abcV1";
 var state = loadState();
 function freshState(){ return { v:1, upper:{}, lower:{}, days:{} }; }
+function isPlainObj(x){ return !!x && typeof x === "object" && !Array.isArray(x); }
+function quizOk(q){
+  return isPlainObj(q) && typeof q.score === "number" && typeof q.total === "number" &&
+    q.total > 0 && q.score >= 0 && q.score <= q.total;
+}
+/* 舊資料／壞資料正規化：缺欄位補空、型別不對的丟掉，
+   但保留還能用的進度，不整包歸零、也不讓後面寫入時 crash。 */
 function loadState(){
-  try{
-    var s = JSON.parse(localStorage.getItem(KEY));
-    if(s && s.upper && s.lower && s.days) return s;
-  }catch(e){}
-  return freshState();
+  var s = null;
+  try{ s = JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+  if(!isPlainObj(s)) return freshState();
+  var out = freshState();
+  ["upper","lower"].forEach(function(mode){
+    if(!isPlainObj(s[mode])) return;
+    LETTERS.forEach(function(it){
+      var st = s[mode][it.L];
+      if(st === "mastered" || st === "learning") out[mode][it.L] = st;
+    });
+  });
+  if(isPlainObj(s.days)){
+    Object.keys(s.days).forEach(function(d){
+      if(!isPlainObj(s.days[d])) return;
+      var day = {};
+      ["upper","lower"].forEach(function(mode){
+        var m = s.days[d][mode];
+        if(!isPlainObj(m)) return;
+        var rec = {};
+        if(m.learned === true) rec.learned = true;
+        if(quizOk(m.quiz)) rec.quiz = { score:m.quiz.score, total:m.quiz.total,
+          wrong:Array.isArray(m.quiz.wrong) ? m.quiz.wrong.filter(function(w){ return typeof w === "string"; }) : [] };
+        if(rec.learned || rec.quiz) day[mode] = rec;
+      });
+      if(day.upper || day.lower) out.days[d] = day;
+    });
+  }
+  return out;
 }
 function save(){
   try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
@@ -650,13 +680,13 @@ function renderHome(){
   ["upper","lower"].forEach(function(mode){
     var c = counts(mode);
     var today = dayLog()[mode];
-    var doneToday = !!(today && today.learned);
-    var quizToday = today && today.quiz;
+    var learnedToday = !!(today && today.learned);
+    var quizToday = today && quizOk(today.quiz) ? today.quiz : null;
     var sub = "已學會 " + c.mastered + " / 26 個";
     if(c.learning) sub += "・正在學 " + c.learning + " 個";
-    sub += doneToday
+    sub += quizToday
       ? '・<span class="done-today">今天練完了 ✓</span>'
-      : "・今天還沒練";
+      : learnedToday ? "・今天學完了，小考還沒做" : "・今天還沒練";
     if(quizToday) sub += "・小考 " + quizToday.score + "/" + quizToday.total;
     var chips = LETTERS.map(function(it){
       var st = statusOf(mode, it.L);
@@ -677,7 +707,7 @@ function renderHome(){
       '<div class="bar"><i style="width:' + Math.round(c.mastered / 26 * 100) + '%"></i></div>' +
       '<div class="chips-letters">' + chips + "</div>" +
       '<button class="btn" data-start="' + mode + '">' +
-        (doneToday ? "再練一次" : "開始練習") + "</button>";
+        ((learnedToday || quizToday) ? "再練一次" : "開始練習") + "</button>";
     wrap.appendChild(card);
   });
   /* 點首頁的字母小卡可以先聽發音，暖身也好玩 */
@@ -692,9 +722,9 @@ function renderHome(){
 function goHome(){ sess = null; renderHome(); show("home"); }
 
 /* ================= 學字母 =================
-   每天全部 26 個、照 A→Z 順序，一次一張。「下一個」的規則跟認詞
-   第 25 版一致：一開始鎖住倒數 5 秒，唸對立即解鎖、不自動跳題；
-   沒唸對等滿 5 秒也能按。 */
+   每天全部 26 個、照 A→Z 順序，一次一張。「下一個」一開始鎖住
+   倒數 5 秒；唸對稱讚完自動跳下一張（家長指定，不同於認詞），
+   沒唸對等滿 5 秒也能自己按。 */
 var sess = null;
 function renderDots(total, cur){
   var html = "";
@@ -740,10 +770,11 @@ function showSelf(root){
    - 聽成別的字母 → 溫和提醒＋唸一次正確發音，自己標記按鈕出現。
    - 沒聽清楚／麥克風被擋 → 不算錯，請她再試，自己標記按鈕出現。
    - 不支援辨識 → 唸慢一點給她跟讀，自己標記。 */
-function cardMic(root, btn, item, onPass){
+function cardMic(root, btn, item, onPass, isCurrent){
   if(SR_OK){
     btn.classList.add("listening"); btn.textContent = "🎤 聽你唸…";
     listenForLetter(item.L, function(r){
+      if(isCurrent && !isCurrent()) return; /* 已離開這張卡，舊結果作廢 */
       btn.classList.remove("listening"); btn.textContent = "🎤 我唸唸看";
       if(r.verdict === "pass"){
         praise(root, "唸對了！你好棒！");
@@ -774,8 +805,10 @@ function startLearn(mode){
   renderLearnCard();
 }
 function renderLearnCard(){
+  var mySess = sess;
   sess._cardToken++;
   var token = sess._cardToken;
+  function isCurrent(){ return sess === mySess && sess._cardToken === token; }
   var item = LETTERS[sess.i];
   var mode = sess.mode;
   var last = sess.i === LETTERS.length - 1;
@@ -823,20 +856,18 @@ function renderLearnCard(){
   /* 唸對：先讓她看到稱讚和星星，停一下自動跳下一張，不用按 */
   function passAndAdvance(){
     unlockNext();
-    setTimeout(function(){
-      if(sess && sess.type === "learn" && sess._cardToken === token) advance();
-    }, 1400);
+    setTimeout(function(){ if(isCurrent()) advance(); }, 1400);
   }
   drawNext();
   nextTimer = setInterval(function(){
-    if(!sess || sess._cardToken !== token){ clearInterval(nextTimer); nextTimer = null; return; }
+    if(!isCurrent()){ clearInterval(nextTimer); nextTimer = null; return; }
     remain--;
     if(remain <= 0) unlockNext(); else drawNext();
   }, 1000);
   body.querySelector('[data-act="letter"]').addEventListener("click", function(){ speakLetter(item); });
   body.querySelector('[data-act="listen"]').addEventListener("click", function(){ speakLetter(item); });
   body.querySelector('[data-act="mic"]').addEventListener("click", function(){
-    cardMic(body, this, item, passAndAdvance);
+    cardMic(body, this, item, passAndAdvance, isCurrent);
   });
   body.querySelector('[data-act="self-pass"]').addEventListener("click", function(){
     praise(body, "唸對了！你好棒！");
@@ -850,9 +881,7 @@ function renderLearnCard(){
   });
   nextBtn.addEventListener("click", advance);
   /* 換卡自動唸一次：孩子先聽到正確發音，也順便把語音引擎暖好 */
-  setTimeout(function(){
-    if(sess && sess.type === "learn" && sess._cardToken === token) speakLetter(item);
-  }, 350);
+  setTimeout(function(){ if(isCurrent()) speakLetter(item); }, 350);
 }
 
 /* ================= 小考 =================
@@ -897,8 +926,10 @@ function recordAnswer(correct){
   save();
 }
 function renderQuizQ(){
+  var mySess = sess;
   sess._cardToken++;
   var token = sess._cardToken;
+  function isCurrent(){ return sess === mySess && sess._cardToken === token; }
   var q = sess.qs[sess.i];
   var item = BY[q.L];
   var mode = sess.mode;
@@ -948,9 +979,7 @@ function renderQuizQ(){
           praise(body, "答對了！你好棒！");
           if(window.playWin) playWin();
           if(window.burstOver) burstOver(body.querySelector(".card") || body, 16);
-          setTimeout(function(){
-            if(sess && sess.type === "quiz" && sess._cardToken === token) quizAdvance();
-          }, 1300);
+          setTimeout(function(){ if(isCurrent()) quizAdvance(); }, 1300);
         } else {
           praise(body, "差一點點，正確答案是「" + glyph(mode, q.L) + "」，聽一次它的發音。");
           if(window.playGentle) playGentle();
@@ -959,9 +988,7 @@ function renderQuizQ(){
         }
       });
     });
-    setTimeout(function(){
-      if(sess && sess.type === "quiz" && sess._cardToken === token) speakName(item);
-    }, 350);
+    setTimeout(function(){ if(isCurrent()) speakName(item); }, 350);
   } else {
     /* 看字母唸出來 */
     var attempts = 0;
@@ -998,9 +1025,7 @@ function renderQuizQ(){
       if(correct){
         if(window.playWin) playWin();
         if(window.burstOver) burstOver(body.querySelector(".card") || body, 16);
-        setTimeout(function(){
-          if(sess && sess.type === "quiz" && sess._cardToken === token) quizAdvance();
-        }, 1300);
+        setTimeout(function(){ if(isCurrent()) quizAdvance(); }, 1300);
       } else {
         if(window.playGentle) playGentle();
         speakLetter(item);
@@ -1017,6 +1042,7 @@ function renderQuizQ(){
       }
       micBtn.classList.add("listening"); micBtn.textContent = "🎤 聽你唸…";
       listenForLetter(q.L, function(r){
+        if(!isCurrent()) return; /* 已離開這題，舊結果作廢，不可記到新題目 */
         micBtn.classList.remove("listening"); micBtn.textContent = "🎤 我唸唸看";
         if(answered) return;
         if(r.verdict === "pass"){
@@ -1074,8 +1100,9 @@ function modeSummaryLine(mode){
   var c = counts(mode);
   var today = dayLog()[mode];
   var parts = ["已學會 " + c.mastered + "/26"];
-  parts.push(today && today.learned ? "今天練完了" : "今天還沒練");
-  if(today && today.quiz) parts.push("小考答對 " + today.quiz.score + "/" + today.quiz.total);
+  var qz = today && quizOk(today.quiz) ? today.quiz : null;
+  parts.push(qz ? "今天練完了" : (today && today.learned ? "今天學完了，小考還沒做" : "今天還沒練"));
+  if(qz) parts.push("小考答對 " + qz.score + "/" + qz.total);
   return parts.join("，");
 }
 function renderResultRows(){
@@ -1102,19 +1129,25 @@ function readRawState(key){
     return (s && typeof s === "object") ? s : null;
   }catch(e){ return null; }
 }
+function validQuiz(q){
+  return !!q && typeof q === "object" && !Array.isArray(q) &&
+    typeof q.score === "number" && typeof q.total === "number" &&
+    q.total > 0 && q.score >= 0 && q.score <= q.total;
+}
 function allPracticeStatus(){
   var t = todayStr();
   function quizDone(key){
     var s = readRawState(key);
     var lg = s && s.log && typeof s.log === "object" ? s.log[t] : null;
-    return !!(lg && lg.quiz);
+    return !!(lg && validQuiz(lg.quiz));
   }
   var abc = readRawState("abcV1");
   var day = abc && abc.days && typeof abc.days === "object" ? abc.days[t] : null;
   var done = {
     "認詞練習": quizDone("renziWordV1"),
     "打字練習": quizDone("daziV1"),
-    "英文字母練習": !!(day && day.upper && day.upper.quiz && day.lower && day.lower.quiz)
+    "英文字母練習": !!(day && day.upper && validQuiz(day.upper.quiz) &&
+      day.lower && validQuiz(day.lower.quiz))
   };
   var missing = Object.keys(done).filter(function(n){ return !done[n]; });
   return { done:done, missing:missing, all:missing.length === 0 };

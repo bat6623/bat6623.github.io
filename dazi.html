@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="app-version" content="7" />
+<meta name="app-version" content="8" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
@@ -15,7 +15,7 @@
    都用 cache:"no-store" 抓一次伺服器上的最新版 HTML 來比版號；
    伺服器版號比較新，就帶著 ?_v=新版號 重新載入。抓不到或比不出來
    就安靜跳過，不打擾練習。 */
-window.APP_VERSION = 7;
+window.APP_VERSION = 8;
 (function(){
   var lastCheck = 0;
   function currentBust(){
@@ -262,7 +262,7 @@ window.APP_VERSION = 7;
   <div class="view on" id="view-home">
     <a class="hub-link" href="lianxi.html">← 練習首頁</a>
     <div class="home-head"><h1>注音打字練習</h1><button class="icon-btn" id="btn-settings">設定</button></div>
-    <div class="version-line"><span class="version-pill">第 <span class="app-ver">7</span> 版</span></div>
+    <div class="version-line"><span class="version-pill">第 <span class="app-ver">8</span> 版</span></div>
     <div class="stat-card">
       <div class="stat-nums">
         <div><b id="stat-mastered">0</b><span>已會打</span></div>
@@ -400,37 +400,55 @@ var KEY = "daziV1";
 var state = loadState();
 save(); /* 第 4 版第一次載入時，把舊進度轉成新格式並存回去 */
 function loadState(){
-  try{ var s = JSON.parse(localStorage.getItem(KEY)); if(s && s.words && s.settings) return migrate(s); }catch(e){}
+  try{ var s = JSON.parse(localStorage.getItem(KEY)); if(s && typeof s === "object" && !Array.isArray(s)) return migrate(s); }catch(e){}
   return { settings:{dailyNew:20, needTone:true}, words:{}, day:{date:"", newCount:0, extraQuota:0}, log:{}, v:4 };
+}
+function isObj(x){ return !!x && typeof x === "object" && !Array.isArray(x); }
+function strArr(x){ return Array.isArray(x) ? x.filter(function(v){ return typeof v === "string"; }) : []; }
+function cleanQuiz(q){
+  if(!isObj(q)) return null;
+  return { score: (typeof q.score === "number" && isFinite(q.score)) ? q.score : 0,
+           total: (typeof q.total === "number" && isFinite(q.total)) ? q.total : 0,
+           wrong: strArr(q.wrong) };
 }
 /* 第 4 版轉換：舊進度不清除，只補新欄位。
    - 每天新詞預設從 10 改成 20（家長決定的新規則；之前沒改過設定的就跟著改）
    - 每個詞補 st（已會打／正在學／本來就會）：舊的 stage>=4 且沒到期 = 已會打
    - day 補 extraQuota（闖下一關的額度），log 補小考欄位 */
 function migrate(s){
-  if(!s.settings) s.settings = {dailyNew:20, needTone:true};
-  if(s.settings.dailyNew == null) s.settings.dailyNew = 20;
+  /* 壞資料消毒（第 8 版）：欄位型別不對就補預設，不要整包進度丟掉或載入就崩 */
+  if(!isObj(s.settings)) s.settings = {dailyNew:20, needTone:true};
+  if(typeof s.settings.dailyNew !== "number" || !isFinite(s.settings.dailyNew)) s.settings.dailyNew = 20;
   if((s.v || 0) < 4 && s.settings.dailyNew === 10) s.settings.dailyNew = 20;
-  if(!s.day) s.day = {date:"", newCount:0, extraQuota:0};
-  if(s.day.extraQuota == null) s.day.extraQuota = 0;
-  if(!s.log) s.log = {};
-  Object.keys(s.words || {}).forEach(function(w){
+  s.settings.dailyNew = Math.max(1, Math.min(30, Math.round(s.settings.dailyNew)));
+  s.settings.needTone = s.settings.needTone !== false;
+  if(!isObj(s.day)) s.day = {date:"", newCount:0, extraQuota:0};
+  if(typeof s.day.date !== "string") s.day.date = "";
+  if(typeof s.day.newCount !== "number" || !isFinite(s.day.newCount) || s.day.newCount < 0) s.day.newCount = 0;
+  if(typeof s.day.extraQuota !== "number" || !isFinite(s.day.extraQuota) || s.day.extraQuota < 0) s.day.extraQuota = 0;
+  if(!isObj(s.words)) s.words = {};
+  if(!isObj(s.log)) s.log = {};
+  Object.keys(s.words).forEach(function(w){
     var e = s.words[w];
-    if(!e) return;
-    if(e.st == null) e.st = (e.stage >= 4 && !e.due) ? "mastered" : "learning";
-    if(e.stage == null) e.stage = 0;
-    if(e.due === undefined) e.due = null;
+    if(!isObj(e)){ delete s.words[w]; return; }
+    if(e.st !== "mastered" && e.st !== "learning" && e.st !== "known")
+      e.st = (e.stage >= 4 && !e.due) ? "mastered" : "learning";
+    e.stage = (typeof e.stage === "number" && isFinite(e.stage)) ? Math.max(0, Math.min(4, Math.round(e.stage))) : 0;
+    if(typeof e.due !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(e.due)) e.due = null;
+    if(typeof e.intro !== "string") delete e.intro;
   });
   Object.keys(s.log).forEach(function(d){
-    var lg = s.log[d]; if(!lg) return;
-    if(!lg.nw) lg.nw = [];
-    if(!lg.rv) lg.rv = {};
-    if(!lg.ms) lg.ms = [];
-    if(lg.quiz === undefined) lg.quiz = null;
-    if(!lg.quizRounds) lg.quizRounds = [];
-    if(lg.quizzedNw == null) lg.quizzedNw = 0;
-    if(!lg.typed) lg.typed = [];
-    if(!lg.mastered) lg.mastered = [];
+    var lg = s.log[d];
+    if(!isObj(lg)){ lg = s.log[d] = {}; }
+    lg.nw = strArr(lg.nw);
+    if(!isObj(lg.rv)) lg.rv = {};
+    lg.ms = strArr(lg.ms);
+    lg.quiz = cleanQuiz(lg.quiz);
+    lg.quizRounds = (Array.isArray(lg.quizRounds) ? lg.quizRounds : []).map(cleanQuiz).filter(function(q){ return !!q; });
+    lg.quizzedNw = (typeof lg.quizzedNw === "number" && isFinite(lg.quizzedNw))
+      ? Math.max(0, Math.min(lg.nw.length, Math.round(lg.quizzedNw))) : 0;
+    lg.typed = strArr(lg.typed);
+    lg.mastered = strArr(lg.mastered);
   });
   s.v = 4;
   return s;
@@ -547,7 +565,10 @@ function markMastered(w){
 function markKnown(w){
   state.words[w] = {st:"known", stage:0, due:null, intro:todayStr()};
   var lg = logToday();
+  var nwIdx = lg.nw.indexOf(w);
   lg.nw = lg.nw.filter(function(x){ return x !== w; });
+  /* 從已考過區間拿掉詞時，quizzedNw 跟著退一格，不然下一批小考會漏一詞 */
+  if(nwIdx >= 0 && nwIdx < (lg.quizzedNw || 0)) lg.quizzedNw--;
   delete lg.rv[w];
   save();
 }
@@ -570,6 +591,20 @@ var BOPO = "ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄧ�
 function hasBopomofo(s){
   for(var i=0;i<s.length;i++){ if(BOPO.indexOf(s.charAt(i)) >= 0) return true; }
   return false;
+}
+/* 從格子值取出已選好的國字（去掉注音與空白）。
+   第 8 版修「二月」卡死：iOS 注音組字 ㄩㄝˋ 有 3 個字元，舊版每格
+   maxLength=1 會截斷組字，選字後格裡常變成「ㄩ月」這種注音殘留＋
+   國字混雜，舊判讀看到注音就永遠 return，輸入正確也跳不過。
+   現在只看取出的國字：沒有國字=還在組字；有國字就照國字判。 */
+function committedChars(v){
+  var out = [];
+  v = v || "";
+  for(var i=0;i<v.length;i++){
+    var ch = v.charAt(i);
+    if(BOPO.indexOf(ch) < 0 && !/\s/.test(ch)) out.push(ch);
+  }
+  return out;
 }
 
 /* ================= speech out (TTS) =================
@@ -812,7 +847,7 @@ function makeBox(idx){
   var inp = document.createElement("input");
   inp.className = "box";
   inp.type = "text";
-  inp.maxLength = 1;
+  inp.maxLength = 12; /* 注音組字最多 3 字元（ㄩㄝˋ），maxLength=1 會截斷造成殘留卡死 */
   inp.setAttribute("lang", "zh-Hant");
   inp.setAttribute("autocomplete", "off");
   inp.setAttribute("autocapitalize", "off");
@@ -822,14 +857,32 @@ function makeBox(idx){
   inp.setAttribute("aria-label", "第 " + (idx+1) + " 個字");
   inp._composing = false;
   inp.addEventListener("compositionstart", function(){ inp._composing = true; });
-  inp.addEventListener("compositionend", function(){
+  inp.addEventListener("compositionend", function(e){
     inp._composing = false;
-    /* 等一下再判斷，讓手機把選好的字真正寫進格子 */
-    setTimeout(function(){ checkBox(idx); }, 60);
+    var data = (e && e.data) ? e.data : "";
+    /* 等一下再判斷，讓手機把選好的字真正寫進格子；格子已被換掉
+       （換詞重建）就不要判新格。value 還停在注音、但 data 已有
+       選好的字時，用 data 補上再判。 */
+    setTimeout(function(){
+      if(!sess || sess.boxes[idx] !== inp) return;
+      if(data && !committedChars(inp.value).length && committedChars(data).length) inp.value = data;
+      checkBox(idx);
+    }, 60);
   });
-  inp.addEventListener("input", function(){
-    if(inp._composing) return;
+  inp.addEventListener("input", function(e){
+    if(inp._composing && !(e && e.isComposing === false)){
+      /* 組字中的 input 原則忽略；但 compositionend 漏發時旗標會
+         卡住，格裡已出現國字代表選字已完成，只接受打對、不清錯字 */
+      checkBox(idx, "composing");
+      return;
+    }
+    inp._composing = false;
     checkBox(idx);
+  });
+  inp.addEventListener("blur", function(){
+    /* 點走時保險判一次（不搶焦點），旗標一併清掉 */
+    inp._composing = false;
+    if(sess && sess.boxes[idx] === inp && !sess.ok[idx]) checkBox(idx, "blur");
   });
   inp.addEventListener("keydown", function(e){
     if(e.key === "Backspace" && !inp.value && idx > 0){
@@ -878,31 +931,53 @@ function renderWord(){
 }
 /* 判斷一個格子：注音還在組字就先等等；打對變綠、跳下一個格子；
    打錯輕輕晃一下、清空、留在原地，不扣分 */
-function checkBox(idx){
+function checkBox(idx, mode){
   if(!sess || sess.done || sess.resolved) return;
   var box = sess.boxes[idx];
   if(!box) return;
   var v = (box.value || "").trim();
   if(!v){
-    if(sess.ok[idx]){ sess.ok[idx] = false; box.classList.remove("ok"); paintWordLine(); }
+    if(sess.ok[idx] && mode !== "composing"){ sess.ok[idx] = false; box.classList.remove("ok"); paintWordLine(); }
     return;
   }
-  if(hasBopomofo(v)) return; /* 還在打注音，等組字完成 */
-  if(v === curWord().charAt(idx)){
-    if(!sess.ok[idx]){
-      sess.ok[idx] = true;
-      box.classList.add("ok");
-      if(window.playPop) window.playPop();
-      paintWordLine();
+  var chars = committedChars(v);
+  if(!chars.length) return; /* 純注音半成品，還在組字，不判也不清 */
+  var target = curWord().charAt(idx);
+  if(chars[0] === target || chars[chars.length - 1] === target){
+    /* 打對：格子正規化成目標字（清掉注音殘留）。
+       整詞一次選字（如「二月」進第一格）時，後面的字依序分發
+       到後面格子，對的直接打勾。 */
+    var extra = (chars[0] === target) ? chars.slice(1) : [];
+    var newly = !sess.ok[idx];
+    box.value = target;
+    sess.ok[idx] = true;
+    box.classList.add("ok");
+    for(var k=0;k<extra.length;k++){
+      var nb = sess.boxes[idx + 1 + k];
+      if(nb && extra[k] === curWord().charAt(idx + 1 + k)){
+        if(!sess.ok[idx + 1 + k]) newly = true;
+        nb.value = extra[k];
+        sess.ok[idx + 1 + k] = true;
+        nb.classList.add("ok");
+      } else break;
     }
+    if(newly && window.playPop) window.playPop();
+    paintWordLine();
     if(allOk()){ if(sess.type === "quiz") resolveQuiz(true); else completeWord(); return; }
-    var n = firstTodo();
-    if(n >= 0) focusBox(n);
+    if(mode !== "blur"){
+      var n = firstTodo();
+      if(n >= 0) focusBox(n);
+    }
   } else {
+    if(mode === "composing") return; /* 組字中先不清，等選字完成再判 */
+    /* 打錯：清空晃動留在原地；已打對的格改錯也要取消打勾 */
+    sess.ok[idx] = false;
     box.value = "";
+    box.classList.remove("ok");
     box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
     if(window.playGentle) window.playGentle();
-    focusBox(idx);
+    paintWordLine();
+    if(mode !== "blur") focusBox(idx);
   }
 }
 function onHint(){
@@ -938,7 +1013,7 @@ function completeWord(){
   advanceTimer = setTimeout(function(){ advanceTimer = null; autoNext(); }, 1400);
 }
 function onSkip(){
-  if(!sess || sess.type === "quiz") return;
+  if(!sess || sess.done || sess.type === "quiz") return;
   clearAdvance();
   var w = curWord();
   if(sess.type !== "replay") failWord(w, sess.queue[sess.i].kind);
@@ -972,7 +1047,7 @@ function finishSession(){
   body.innerHTML = '<div class="card complete-card"><div style="font-size:52px;">🌟</div>' +
     '<div class="big">' + title + '</div><p>你好棒！</p></div>' +
     '<div class="sess-foot">' +
-    ((was !== "replay" && q.eligible && !q.done) ? '<button class="btn" id="btn-done-quiz" style="min-height:64px;font-size:22px;">來小考（10 題）</button>' : "") +
+    ((was !== "replay" && q.eligible && !q.done) ? '<button class="btn" id="btn-done-quiz" style="min-height:64px;font-size:22px;">來小考（' + quizPool().length + ' 題）</button>' : "") +
     (showAdv ? '<button class="btn" id="btn-done-advance">再闖一關</button>' : "") +
     '<button class="btn ghost" id="btn-done-home">回首頁</button>' +
     '<button class="btn warm share-big" id="btn-done-share" style="margin-top:0;">三個都練完才能傳給爸爸</button></div>';
@@ -1100,7 +1175,7 @@ function onQuizHint(){
   resolveQuiz(false);
 }
 function onQuizNext(){
-  if(!sess || sess.type !== "quiz") return;
+  if(!sess || sess.type !== "quiz" || !sess.resolved) return;
   clearAdvance();
   nextQuiz();
 }
@@ -1137,19 +1212,25 @@ function readRawState(key){
     return (s && typeof s === "object") ? s : null;
   }catch(e){ return null; }
 }
+function validQuiz(q){
+  return !!q && typeof q === "object" && !Array.isArray(q) &&
+    typeof q.score === "number" && typeof q.total === "number" &&
+    q.total > 0 && q.score >= 0 && q.score <= q.total;
+}
 function allPracticeStatus(){
   var t = todayStr();
   function quizDone(key){
     var s = readRawState(key);
     var lg = s && s.log && typeof s.log === "object" ? s.log[t] : null;
-    return !!(lg && lg.quiz);
+    return !!(lg && validQuiz(lg.quiz));
   }
   var abc = readRawState("abcV1");
   var day = abc && abc.days && typeof abc.days === "object" ? abc.days[t] : null;
   var done = {
     "認詞練習": quizDone("renziWordV1"),
     "打字練習": quizDone("daziV1"),
-    "英文字母練習": !!(day && day.upper && day.upper.quiz && day.lower && day.lower.quiz)
+    "英文字母練習": !!(day && day.upper && validQuiz(day.upper.quiz) &&
+      day.lower && validQuiz(day.lower.quiz))
   };
   var missing = Object.keys(done).filter(function(n){ return !done[n]; });
   return { done:done, missing:missing, all:missing.length === 0 };
@@ -1257,6 +1338,8 @@ function onReset(){
   b.classList.remove("armed");
   try{ localStorage.removeItem(KEY); }catch(e){}
   state = loadState();
+  clearAdvance(); sess = null;
+  renderSettings();
   renderHome();
   show("home");
   toast("已經重設好了。");
