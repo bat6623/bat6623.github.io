@@ -124,6 +124,79 @@
     .today-pill.partial{color:#ffd166;}
   }
 </style>
+<style id="clay-design">
+  /* ===== ui-ux-pro-max 設計系統（2026-12-13，兒童學習 App）=====
+     產生器建議：Claymorphism（軟 3D、圓潤、厚邊、雙層柔影、圓角 16-24px）、
+     Learning blue + play yellow + fun pink、底 #EFF6FF、卡 #FFFFFF、
+     字 #0F172A、次字 #475569、邊 #E4ECFC、柔壓 200ms。
+     使用者規則優先：按鈕功能專屬色（btn-colors 在後，顏色不被蓋）、
+     邏輯/文案不動、禁用灰色、不要黑金。字體 Baloo 2/Comic Neue 不支援繁中，
+     沿用系統圓潤字重呈現。 */
+  :root{
+    --clay-bg:#eff6ff; --clay-card:#ffffff; --clay-ink:#0f172a;
+    --clay-muted:#475569; --clay-border:#e4ecfc; --clay-ring:#2563eb;
+    --clay-radius-card:28px; --clay-radius-btn:20px;
+    --clay-shadow:inset 0 2px 0 rgba(255,255,255,.95),inset 0 -4px 0 rgba(37,99,235,.07),0 12px 28px rgba(37,99,235,.13),0 2px 6px rgba(15,23,42,.06);
+    --clay-shadow-press:inset 0 2px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(37,99,235,.05),0 4px 10px rgba(37,99,235,.12);
+    --bg:var(--clay-bg); --surface:var(--clay-card); --ink:var(--clay-ink);
+    --ink2:var(--clay-muted); --line:var(--clay-border); --shadow:var(--clay-shadow);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --clay-bg:#101c33; --clay-card:#1c2c4c; --clay-ink:#f4f9ff;
+      --clay-muted:#b3c6de; --clay-border:#33486e; --clay-ring:#7aa8ff;
+      --clay-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -4px 0 rgba(0,0,0,.22),0 12px 28px rgba(0,0,0,.38);
+      --clay-shadow-press:inset 0 1px 0 rgba(255,255,255,.06),0 4px 10px rgba(0,0,0,.3);
+    }
+  }
+  body{background:var(--clay-bg);color:var(--clay-ink);}
+  .wrap{padding-left:18px;padding-right:18px;}
+  .card,.stat-card,.today-card,.mode-card,.tool-card,.hist-day,.import-box,.confirm-box{
+    background:var(--clay-card);border:2px solid var(--clay-border);
+    border-radius:var(--clay-radius-card);box-shadow:var(--clay-shadow);}
+  .stat-nums>div{border:2px solid var(--clay-border);border-radius:18px;}
+  .btn,.share-btn,.ghost-btn,.back-btn,.icon-btn,.chip,.opt-btn,.lchip,.danger-btn,.known-link,.skip-link{
+    border-radius:var(--clay-radius-btn);box-shadow:var(--clay-shadow);
+    transition:transform .2s ease-out,box-shadow .2s ease-out;touch-action:manipulation;}
+  .btn{min-height:64px;}
+  .btn:active,.share-btn:active,.ghost-btn:active,.back-btn:active,.icon-btn:active,
+  .chip:active,.opt-btn:active,.lchip:active,.tool-card:active{
+    transform:translateY(2px);box-shadow:var(--clay-shadow-press);}
+  .btn:focus-visible,.share-btn:focus-visible,.ghost-btn:focus-visible,.back-btn:focus-visible,
+  .icon-btn:focus-visible,.chip:focus-visible,.opt-btn:focus-visible,.lchip:focus-visible,
+  .tool-card:focus-visible,input:focus-visible{
+    outline:3px solid var(--clay-ring);outline-offset:2px;}
+  .bar{border:2px solid var(--clay-border);border-radius:99px;overflow:hidden;}
+  .version-pill{border:2px solid var(--clay-border);box-shadow:var(--clay-shadow);}
+  @media (prefers-reduced-motion: reduce){
+    .btn,.share-btn,.ghost-btn,.back-btn,.icon-btn,.chip,.opt-btn,.lchip,.tool-card{transition:none;}
+    .btn:active,.share-btn:active,.ghost-btn:active,.back-btn:active,.icon-btn:active,
+    .chip:active,.opt-btn:active,.lchip:active,.tool-card:active{transform:none;}
+  }
+</style>
+<style id="share-feedback">
+  /* 傳給爸爸未完成反饋（2026-12-13）：鎖定灰色外觀但可點，
+     點擊列出未完成項目並導引去練；全完成維持黃色傳送。 */
+  #btn-share-all.share-locked,.btn.share-locked{
+    background:var(--btn-locked-bg,#dfe7ee) !important;
+    color:var(--btn-locked-ink,#6b7f92) !important;cursor:pointer;}
+  .share-panel{margin:14px 0 0;padding:18px;border:2px solid var(--clay-border,#e4ecfc);
+    border-radius:var(--clay-radius-card,28px);background:var(--clay-card,#fff);
+    box-shadow:var(--clay-shadow);text-align:left;}
+  .share-panel .sp-title{font-size:21px;font-weight:900;margin:0 0 6px;color:var(--clay-ink,#0f172a);}
+  .share-panel .sp-sub{font-size:16px;font-weight:700;margin:0 0 12px;color:var(--clay-muted,#475569);}
+  .share-panel .sp-item{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    min-height:60px;padding:10px 14px;margin-top:10px;border:2px solid var(--clay-border,#e4ecfc);
+    border-radius:18px;font-size:19px;font-weight:900;text-decoration:none;color:var(--clay-ink,#0f172a);}
+  .share-panel .sp-item.done{opacity:.75;}
+  .share-panel .sp-item .sp-state{font-size:16px;white-space:nowrap;}
+  .share-panel a.sp-item:active{transform:translateY(2px);}
+  .share-panel .sp-go{color:#c2255c;}
+  @media (prefers-color-scheme: dark){
+    #btn-share-all.share-locked,.btn.share-locked{background:#33465e !important;color:#9db4cc !important;}
+    .share-panel .sp-go{color:#ff8fab;}
+  }
+</style>
 <style id="btn-colors">
 
   /* ===== 每種功能一個專屬色（2026-12-12 使用者核准）=====
@@ -212,8 +285,9 @@
   </a>
 
   <div class="share-wrap">
-    <button class="share-btn" id="btn-share-all" disabled>💌 傳給爸爸</button>
+    <button class="share-btn share-locked" id="btn-share-all" aria-expanded="false">💌 傳給爸爸</button>
     <p class="share-note" id="share-note">三個都練完才能傳給爸爸</p>
+    <div class="share-panel" id="share-panel" style="display:none"></div>
   </div>
 
   <button class="ghost-btn" id="btn-history">📚 學習紀錄</button>
@@ -570,18 +644,51 @@ function allPracticeStatus(){
     }
     copyText(text, "已經複製好了！去 LINE 把它貼給爸爸。", "複製失敗，請把報告拍下來傳給爸爸。");
   }
+  function abcSubStatus(){
+    var abc = readRawState("abcV1");
+    var day = abc && abc.days && typeof abc.days === "object" ? abc.days[todayStr()] : null;
+    return {
+      upper: !!(day && day.upper && validQuiz(day.upper.quiz)),
+      lower: !!(day && day.lower && validQuiz(day.lower.quiz))
+    };
+  }
+  function showSharePanel(){
+    var panel = el("share-panel"), btn = el("btn-share-all");
+    if(!panel) return;
+    var st = allPracticeStatus(), sub = abcSubStatus();
+    var rows = [
+      { name:"認詞練習", href:"renzi.html", done:st.done["認詞練習"], extra:"" },
+      { name:"打字練習", href:"dazi.html", done:st.done["打字練習"], extra:"" },
+      { name:"英文字母練習", href:"abc.html", done:st.done["英文字母練習"],
+        extra:"（大寫" + (sub.upper ? "✓" : "還沒") + "、小寫" + (sub.lower ? "✓" : "還沒") + "）" }
+    ];
+    panel.innerHTML = '<p class="sp-title">還差一點點就好，你可以的！</p>' +
+      '<p class="sp-sub">先完成還沒練完的，點下去就去練：</p>' +
+      rows.map(function(r){
+        return r.done
+          ? '<div class="sp-item done"><span>' + r.name + r.extra + '</span><span class="sp-state">練完了 ✓</span></div>'
+          : '<a class="sp-item" href="' + r.href + '"><span>' + r.name + r.extra + '</span><span class="sp-state sp-go">還沒練完，去練 →</span></a>';
+      }).join("");
+    panel.style.display = "block";
+    if(btn) btn.setAttribute("aria-expanded", "true");
+  }
   function renderShareGate(){
-    var btn = el("btn-share-all"), note = el("share-note");
+    var btn = el("btn-share-all"), note = el("share-note"), panel = el("share-panel");
     if(!btn || !note) return;
     var st = allPracticeStatus();
-    btn.disabled = !st.all;
+    btn.disabled = false;
+    if(btn.classList && btn.classList.toggle) btn.classList.toggle("share-locked", !st.all);
     btn.textContent = "💌 傳給爸爸";
     note.textContent = st.all
       ? "三個都練完了，你好棒！按上面把報告傳給爸爸。"
-      : "三個都練完才能傳給爸爸（還差：" + st.missing.join("、") + "）";
+      : "三個都練完才能傳給爸爸（還差：" + st.missing.join("、") + "）點上面看還差什麼";
+    if(st.all && panel){ panel.style.display = "none"; btn.setAttribute("aria-expanded", "false"); }
     if(!btn.dataset.wired){
       btn.dataset.wired = "1";
-      btn.addEventListener("click", shareCombined);
+      btn.addEventListener("click", function(){
+        if(allPracticeStatus().all) shareCombined();
+        else showSharePanel();
+      });
     }
   }
   /* ================= 學習紀錄＋備份（2026-12-12 家長要求保留每次紀錄） =================
