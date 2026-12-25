@@ -16,7 +16,7 @@
    伺服器版號比較新，就帶著 ?_v=新版號 重新載入（網址不同，快取用不上），
    手機就不會再停在舊的快取版。抓不到或比不出來就安靜跳過，不打擾練習。 */
 window.APP_VERSION = 38;
-window.PONYO_VERSION = 13;
+window.PONYO_VERSION = 14;
 (function(){
   var lastCheck = 0;
   function currentBust(){
@@ -814,6 +814,17 @@ window.PONYO_VERSION = 13;
     background:var(--btn-locked-bg) !important;color:var(--btn-locked-ink) !important;
     border-color:transparent !important;box-shadow:none;opacity:1;cursor:default;}
 </style>
+
+<style id="ponyo-rec">
+.rec-panel{margin:12px 0 4px;background:var(--surface2,#f1f5f9);border-radius:18px;padding:14px}
+.rec-status{font-size:18px;font-weight:800;text-align:center;margin-bottom:10px}
+.rec-vol{height:18px;background:rgba(100,116,139,.25);border-radius:999px;overflow:hidden}
+.rec-vol i{display:block;height:100%;width:0;background:#22b573;border-radius:999px;transition:width .08s linear}
+.rec-btns{display:flex;gap:10px;margin-top:12px}
+.rec-btns button{flex:1;min-height:56px;border:0;border-radius:16px;font-size:18px;font-weight:800;cursor:pointer;background:#1971c2;color:#fff}
+.rec-btns button.rec-std{background:#f08c00}
+.rec-btns button.rec-stop{background:#e03131}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -1161,21 +1172,122 @@ function speakWord(item){
 /* ================= speech in (recognition) ================= */
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 var SR_OK = !!SR;
-/* ponyo-mic v13: honest listening state + plain-language mic errors.
-   Button says 準備麥克風 until the engine really fires onstart/
-   onaudiostart, only then 聽你唸…正在聽. Never fake listening. */
-function __micStarted(){
-  document.querySelectorAll(".btn").forEach(function(b){
-    if(b.classList.contains("mic") && b.classList.contains("listening"))
-      b.textContent = "🎤 聽你唸…正在聽";
-  });
+/* ponyo-rec v14: A 錄音對照（2026-12-25 本人實測原型選定）。
+   按錄音 -> 錄自己的聲音（音量條證明有收到聲，唸完安靜約1.8秒或
+   8秒自動停，也可按停）-> 回放自己的聲音 -> 播標準音 -> 自評。
+   不再用 SpeechRecognition 判讀（app/舊裝置常聽不到又假裝在聽）；
+   麥克風被拒/不支援立刻明說原因，呼叫端顯示自評備援。 */
+function __recErrKind(name){
+  if(name === "NotAllowedError" || name === "SecurityError") return "denied";
+  if(name === "NotFoundError" || name === "OverconstrainedError") return "unsupported";
+  return "error";
 }
-function micErrText(err){
-  if(err === "no-speech") return "沒有聽到聲音，靠近一點再大聲唸一次！";
-  if(err === "network") return "網路好像不穩，辨識連不上。先聽一次發音，跟著唸，再自己按下面。";
-  if(err === "no-start") return "麥克風沒有啟動，可能是權限還沒允許。請爸爸檢查 Safari 麥克風權限，或用 Safari 直接開這個網頁再試。先自己按下面也可以。";
-  if(err === "audio-capture") return "找不到麥克風。先聽一次發音，跟著唸，再自己按下面。";
-  return "沒有聽清楚，再大聲一點唸一次！";
+function __ponyoRecord(root, btn, speakStd, onDone){
+  var praiseEl = root.querySelector("[data-praise]");
+  var old = root.querySelector(".rec-panel");
+  if(old && old.parentNode) old.parentNode.removeChild(old);
+  var panel = document.createElement("div");
+  panel.className = "rec-panel";
+  panel.innerHTML = '<div class="rec-status">🎤 準備麥克風…</div>' +
+    '<div class="rec-vol"><i></i></div><div class="rec-btns"></div>';
+  if(praiseEl && praiseEl.parentNode && praiseEl.parentNode.insertBefore) praiseEl.parentNode.insertBefore(panel, praiseEl.nextSibling);
+  else root.appendChild(panel);
+  var status = panel.querySelector(".rec-status");
+  var bar = panel.querySelector(".rec-vol i");
+  var btns = panel.querySelector(".rec-btns");
+  var done = false;
+  function finish(kind){
+    if(done) return; done = true;
+    btn._recStop = null;
+    if(onDone) onDone(kind);
+  }
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia ||
+     typeof MediaRecorder === "undefined"){
+    status.textContent = "這台裝置錄不了音，先聽正確唸法，跟著唸，再自己按下面。";
+    finish("unsupported"); return;
+  }
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+    var mime = "";
+    ["audio/mp4","audio/webm;codecs=opus","audio/webm","audio/ogg"].forEach(function(m){
+      if(!mime && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) mime = m;
+    });
+    var rec;
+    try{ rec = mime ? new MediaRecorder(stream, {mimeType:mime}) : new MediaRecorder(stream); }
+    catch(e){ rec = new MediaRecorder(stream); }
+    var chunks = [], stopped = false, heard = false, lastLoud = Date.now(), t0 = Date.now();
+    var ctx = null, raf = 0;
+    try{
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(AC){
+        ctx = new AC();
+        var src = ctx.createMediaStreamSource(stream);
+        var an = ctx.createAnalyser(); an.fftSize = 512;
+        src.connect(an);
+        var data = new Uint8Array(an.frequencyBinCount);
+        var tick = function(){
+          if(stopped) return;
+          an.getByteTimeDomainData(data);
+          var peak = 0;
+          for(var i=0;i<data.length;i++){ var v = Math.abs(data[i]-128); if(v>peak) peak = v; }
+          var pct = Math.min(100, Math.round(peak/128*160));
+          bar.style.width = pct + "%";
+          var now = Date.now();
+          if(pct > 12){ heard = true; lastLoud = now; }
+          if(heard && now - t0 > 900 && now - lastLoud > 1800){ stopRec(); return; }
+          raf = requestAnimationFrame(tick);
+        };
+        tick();
+      }
+    }catch(e){}
+    var stopBtn = document.createElement("button");
+    stopBtn.className = "rec-stop"; stopBtn.textContent = "⏹ 唸完按我停";
+    stopBtn.addEventListener("click", function(){ stopRec(); });
+    btns.appendChild(stopBtn);
+    status.textContent = "🎤 錄音中，大聲唸出來！";
+    btn.textContent = "⏹ 唸完按我停";
+    var maxTimer = setTimeout(function(){ stopRec(); }, 8000);
+    function stopRec(){
+      if(stopped) return; stopped = true;
+      clearTimeout(maxTimer);
+      if(raf) cancelAnimationFrame(raf);
+      if(rec.state !== "inactive") rec.stop();
+    }
+    btn._recStop = stopRec;
+    rec.ondataavailable = function(e){ if(e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = function(){
+      stream.getTracks().forEach(function(t){ t.stop(); });
+      if(ctx) try{ ctx.close(); }catch(e){}
+      bar.style.width = "0";
+      var blob = new Blob(chunks, {type: rec.mimeType || mime || "audio/mp4"});
+      var url = URL.createObjectURL(blob);
+      var audio = new Audio(url);
+      status.textContent = "👂 聽聽看：先是你唸的，再是正確唸法";
+      btns.innerHTML = "";
+      var mine = document.createElement("button");
+      mine.textContent = "▶ 聽我唸的";
+      mine.addEventListener("click", function(){ audio.currentTime = 0; audio.play(); });
+      var std = document.createElement("button");
+      std.className = "rec-std"; std.textContent = "🔊 聽正確唸法";
+      std.addEventListener("click", function(){ if(speakStd) speakStd(); });
+      btns.appendChild(mine); btns.appendChild(std);
+      audio.onended = function(){ if(speakStd) speakStd(); };
+      var p = audio.play();
+      if(p && p.catch) p.catch(function(){ status.textContent = "👂 按「聽我唸的」，再聽正確唸法對照"; });
+      finish("recorded");
+    };
+    rec.onerror = function(){
+      stream.getTracks().forEach(function(t){ t.stop(); });
+      status.textContent = "錄音出問題了，先聽正確唸法，跟著唸，再自己按下面。";
+      finish("error");
+    };
+    rec.start();
+  }).catch(function(err){
+    var kind = __recErrKind(err && err.name);
+    status.textContent = kind === "denied"
+      ? "麥克風被擋住了，請爸爸檢查 Safari 的麥克風權限。先聽正確唸法，跟著唸，再自己按下面。"
+      : "找不到麥克風或錄不了音。先聽正確唸法，跟著唸，再自己按下面。";
+    finish(kind);
+  });
 }
 
 function cleanText(t){ return (t||"").replace(/[\s，。、！？·,.!?]/g,""); }
@@ -1288,12 +1400,12 @@ function listenForWord(item, cb, onStart, opts){
     else finish({pass:false, heard:false, text:"", err:"timeout"});
     try{ rec.abort(); }catch(e){}
   }
-  watchdog = setTimeout(timeoutFinish, 16000);
+  watchdog = setTimeout(timeoutFinish, 8000);
   guard = setInterval(function(){
     if(finished){ cleanup(); return; }
     var now = Date.now();
-    if(sawStart && now - startedAt >= 12000){ timeoutFinish(); return; }
-    if(!sawStart && !lastInterim.length && now - startedAt >= 12000){
+    if(now - startedAt >= 8000){ timeoutFinish(); return; }
+    if(!sawStart && !lastInterim.length && now - startedAt >= 4000){
       finish({pass:false, heard:false, text:"", err:"no-start"});
       try{ rec.abort(); }catch(e){}
       return;
@@ -1303,11 +1415,11 @@ function listenForWord(item, cb, onStart, opts){
       try{ rec.stop(); }catch(e){}
     }
   }, 250);
-  rec.onstart = function(){ if(!sawStart){ sawStart = true; if(typeof __micStarted === "function") __micStarted(); if(typeof onStart === "function") onStart(); } };
-  rec.onaudiostart = function(){ if(!sawStart){ sawStart = true; if(typeof __micStarted === "function") __micStarted(); if(typeof onStart === "function") onStart(); } };
+  rec.onstart = function(){ sawStart = true; };
+  rec.onaudiostart = function(){ sawStart = true; };
   rec.onresult = function(ev){
     if(finished) return; /* 提早判對後的 late final/interim 不重複觸發 */
-    if(!sawStart){ sawStart = true; if(typeof __micStarted === "function") __micStarted(); }
+    sawStart = true;
     var finalTexts = [], interimTexts = [];
     for(var i=0;i<ev.results.length;i++){
       var bucket = ev.results[i].isFinal ? finalTexts : interimTexts;
@@ -1340,7 +1452,7 @@ function listenForWord(item, cb, onStart, opts){
     }, 60);
   };
   try{ if("speechSynthesis" in window) speechSynthesis.cancel(); }catch(e){}
-  try{ rec.start(); }catch(e){ finish({pass:false, heard:false, text:"", err:"start"}); }
+  try{ rec.start(); if(onStart) onStart(); }catch(e){ finish({pass:false, heard:false, text:"", err:"start"}); }
   return rec;
 }
 /* fallback quiz: detect that she actually made a sound */
@@ -1424,7 +1536,7 @@ function cardHTML(item, waitZy){
       (waitZy
         ? '<button class="btn listen" data-act="listen" data-listen-wait="1" disabled>🔊 聽發音（5）</button>'
         : '<button class="btn listen" data-act="listen">🔊 聽發音</button>')+
-      '<button class="btn mic" data-act="mic">'+(SR_OK ? "🎤 我唸唸看" : "🎤 跟著唸唸看")+"</button>"+
+      '<button class="btn mic" data-act="mic">'+"🎤 我唸唸看"+"</button>"+
     "</div>"+
     '<div class="self-btns" data-self><button class="btn" data-act="self-pass">我唸對了</button><button class="btn ghost" data-act="self-fail">還不熟</button></div>'+
   "</div>";
@@ -1633,54 +1745,20 @@ function showSelf(root){
      self-mark buttons appear so she always gets a way to answer.
    - no SR: play the word slowly, she repeats; then self-mark buttons appear */
 function cardMic(root, btn, item, onPass, onFail){
-  if(btn.classList.contains("listening")) return; /* 連點不要重開辨識 */
-  if(SR_OK){
-    btn.classList.add("listening"); btn.textContent = "🎤 準備麥克風…";
-    var praiseEl = root.querySelector("[data-praise]");
-    /* UI 保險：辨識回呼萬一永遠不來或出錯，9 秒強制復原按鈕＋自評 */
-    setTimeout(function(){
-      if(root.querySelector("[data-praise]") !== praiseEl) return;
-      if(!btn.classList.contains("listening")) return;
-      btn.classList.remove("listening"); btn.textContent = "🎤 我唸唸看";
-      praise(root, "沒有聽清楚，再大聲一點唸一次！");
-      showSelf(root);
-    }, 16000);
-    listenForWord(item, function(r){
-      /* 結果回來時已經換下一張卡（等 5 秒按了下一個）：舊結果直接丟掉，
-         不然會在新卡上跳出上一張的稱讚／提醒 */
-      if(root.querySelector("[data-praise]") !== praiseEl) return;
-      btn.classList.remove("listening"); btn.textContent = "🎤 我唸唸看";
-      if(r.pass){ btn._micMisses = 0; praise(root, "唸對了！你好棒！"); if(onPass) onPass(); }
-      else if(r.heard){
-        praise(root, "差一點點，再試一次！先聽一次發音，再大聲唸出「" + item.word + "」這個詞語。");
-        speakWord(item);
-        showSelf(root);
-      }
-      else if(r.err === "not-allowed" || r.err === "service-not-allowed" || r.err === "audio-capture"){
-        praise(root, "麥克風好像被擋住了，請爸爸檢查 Safari 的麥克風權限；如果已經允許還是這樣，請用 Safari 直接開這個網頁再試。先聽一次發音，跟著唸，再自己按下面。");
-        speakWord(item);
-        showSelf(root);
-      }
-      else {
-        /* 連續 2 次沒聽到（辨識立刻結束的裝置常見）→ 備援模式：
-           播正確發音＋自評按鈕，不要無限循環「再唸一次」 */
-        btn._micMisses = (btn._micMisses || 0) + 1;
-        if(btn._micMisses >= 2){
-          praise(root, "麥克風一直聽不到，沒關係。先聽一次發音，跟著唸，再自己按下面。");
-          speakWord(item);
-        } else {
-          praise(root, micErrText(r.err));
-        }
-        showSelf(root);
-      }
-    });
-  } else {
-    speak(item.word, 0.7);
-    praise(root, "仔細聽，跟著唸出這個詞語：「" + item.word + "」");
-    var self = root.querySelector("[data-self]");
-    if(self) self.classList.add("on");
-    root._selfPass = onPass; root._selfFail = onFail;
-  }
+  if(btn.classList.contains("listening")){ if(btn._recStop) btn._recStop(); return; }
+  btn.classList.add("listening");
+  var praiseEl = root.querySelector("[data-praise]");
+  __ponyoRecord(root, btn, function(){ speakWord(item); }, function(st){
+    if(root.querySelector("[data-praise]") !== praiseEl) return;
+    btn.classList.remove("listening"); btn.textContent = "🎤 我唸唸看";
+    if(st === "recorded"){
+      praise(root, "一樣就按「我唸對了」，不一樣按「還不熟」，都可以往下走。");
+    } else {
+      praise(root, "先聽一次正確唸法，跟著唸，再自己按下面。");
+      speakWord(item);
+    }
+    showSelf(root);
+  });
 }
 function startLearn(){
   if(sess) return; /* 連點兩下不要重開一輪 */
@@ -2005,62 +2083,23 @@ function renderQuizCard(){
   body.querySelector("[data-qfail]").addEventListener("click", function(){ quizResolve(item, false); });
 }
 function quizAnswer(item, btn){
-  if(sess.busy) return; sess.busy = true;
+  if(sess.busy){ if(btn._recStop) btn._recStop(); return; }
+  sess.busy = true;
   var body = document.getElementById("sess-body");
   var praiseEl = body.querySelector("[data-praise]");
-  if(SR_OK){
-    btn.classList.add("listening"); btn.textContent = "🎤 準備麥克風…";
-    /* UI 保險：回呼永遠不來或出錯，9 秒強制復原，busy 不卡死 */
-    setTimeout(function(){
-      if(body.querySelector("[data-praise]") !== praiseEl) return;
-      if(!btn.classList.contains("listening")) return;
-      btn.classList.remove("listening"); btn.textContent = "🎤 按這裡開始唸";
-      sess.busy = false;
-      praise(body, "沒有聽清楚，再大聲一點唸一次！");
-      showSelf(body);
-    }, 16000);
-    listenForWord(item, function(r){
-      if(body.querySelector("[data-praise]") !== praiseEl) return; /* 已離開這題，舊結果丟掉 */
-      sess.busy = false; /* 先釋放，後面出錯也不卡死 */
-      btn.classList.remove("listening");
-      if(r.pass){ quizResolve(item, true); }
-      else if(r.heard){ quizResolve(item, false); }
-      else {
-        /* 沒聽到不算答錯。連續 2 次沒聽到（iPadOS 15 等裝置辨識
-           start 後立刻結束、每次都沒聽到）→ 備援模式：播正確發音
-           ＋自評按鈕往下走，不要無限循環；權限錯誤立刻備援＋提示 */
-        btn.textContent = "🎤 按這裡開始唸";
-        sess._micMisses = (sess._micMisses || 0) + 1;
-        if(r.err === "not-allowed" || r.err === "service-not-allowed" || r.err === "audio-capture"){
-          praise(body, "麥克風好像被擋住了，請爸爸檢查 Safari 的麥克風權限；如果已經允許還是這樣，請用 Safari 直接開這個網頁再試。先聽一次發音，跟著唸，再自己按下面。");
-          speakWord(item);
-        } else if(sess._micMisses >= 2){
-          praise(body, "麥克風一直聽不到，沒關係。先聽一次發音，跟著唸，再自己按下面。");
-          speakWord(item);
-        } else {
-          praise(body, micErrText(r.err) + "或自己按下面。");
-        }
-        showSelf(body);
-      }
-    });
-  } else {
-    /* no recognition: she must actually make a sound; then hear the answer and self-mark */
-    btn.classList.add("listening"); btn.textContent = "🎤 聽你唸…大聲唸出來";
-    detectVoice(6000, function(heard){
-      if(body.querySelector("[data-praise]") !== praiseEl) return; /* 已離開這題，舊結果丟掉 */
-      btn.classList.remove("listening"); btn.textContent = "🎤 按這裡開始唸";
-      if(!heard){
-        praise(body, "沒有聽到聲音，這題先記下來，明天再複習。正確唸法聽一次：");
-        speakWord(item);
-        setTimeout(function(){ quizResolve(item, false, true); }, 2600);
-      } else {
-        praise(body, "有唸出聲音！聽一次正確發音，想一想自己唸對了嗎？");
-        speakWord(item);
-        body.querySelector("[data-self]").classList.add("on");
-        sess.busy = false; /* wait for self-mark */
-      }
-    });
-  }
+  btn.classList.add("listening");
+  __ponyoRecord(body, btn, function(){ speakWord(item); }, function(st){
+    if(body.querySelector("[data-praise]") !== praiseEl) return;
+    sess.busy = false;
+    btn.classList.remove("listening"); btn.textContent = "🎤 按這裡開始唸";
+    if(st === "recorded"){
+      praise(body, "一樣就按「我唸對了」，不一樣按「我唸錯了」。");
+    } else {
+      praise(body, "先聽一次正確唸法，跟著唸，再自己按下面。");
+      speakWord(item);
+    }
+    showSelf(body);
+  });
 }
 function quizResolve(item, ok, silent){
   if(!sess || sess.type !== "quiz" || sess.resolved) return;
